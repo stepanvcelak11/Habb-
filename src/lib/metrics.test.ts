@@ -101,6 +101,13 @@ describe('výzvy', () => {
     expect(p).toMatchObject({ phase: 'finished', success: false, daysLeft: 0 });
     expect(m.challengeProgress(i, c({ target: 5 }), ['a']).people[0].target).toBe(5);
   });
+  test('navždy: bez cíle a konce, série přežije freeze i nesplněný dnešek', () => {
+    const logs = [-9, -8, -7, -5, -4, -1].map((n) => log('a', n));
+    const p = m.challengeProgress(ix([], { challenge_logs: logs, freezes: [freeze(-3, -2)] }), c({ target: null, end_day: null }), ['a', 'b']);
+    expect(p).toMatchObject({ phase: 'active', daysLeft: null, elapsed: 11, success: false, jointRatio: 0 });
+    expect(p.people[0]).toMatchObject({ value: 6, streak: { current: 3, best: 3 }, reached: false });
+    expect(p.people[1].streak.current).toBe(0);
+  });
   test('společný součet', () => {
     const i = ix([], { challenge_logs: [log('a', -2, 20.5), log('b', -2, 10), log('b', 0, 5)], freezes: [freeze(-9, -5)] });
     const p = m.challengeProgress(i, c({ kind: 'sum', scope: 'joint', target: 50, end_day: addDays(T, 5) }), ['a', 'b']);

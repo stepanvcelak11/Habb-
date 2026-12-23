@@ -19,7 +19,7 @@ export function Manage() {
   const archived = snap.habits.filter((h) => h.archived_at);
   const phase = (c: Challenge) => challengeProgress(ix, c, [me.id]).phase;
   const groups = ([['active', 'Běží'], ['upcoming', 'Chystá se'], ['finished', 'Dokončené']] as const)
-    .map(([k, t]) => [t, snap.challenges.filter((c) => phase(c) === k).sort((a, b) => (a.end_day < b.end_day ? 1 : -1))] as const);
+    .map(([k, t]) => [t, snap.challenges.filter((c) => phase(c) === k).sort((a, b) => (b.end_day ?? '9999').localeCompare(a.end_day ?? '9999'))] as const);
   const habitGroups: [string, Habit[]][] = [
     ['Plníme oba', habits.filter((h) => h.mode === 'together')], ['Jen já', habits.filter((h) => h.mode === 'solo' && h.owner_id === me.id)],
     [`Jen ${partner?.display_name}`, habits.filter((h) => h.mode === 'solo' && h.owner_id !== me.id)]];
@@ -39,7 +39,7 @@ export function Manage() {
             {(h.mode === 'together' || h.owner_id === me.id) && <Button tone="plain" className="px-2" onClick={() => archiveHabit(h, false)}>Obnovit</Button>}</li>)}</ul></details>}
       </> : <>
         <Button className="my-4 w-full" onClick={() => setCreating(true)}><Plus size={20} />Vyhlásit výzvu</Button>
-        {!snap.challenges.length && <p className="rounded-2xl bg-surface p-6 text-center text-muted">Výzva má začátek, konec a jeden cíl. Třeba 30 dní bez cukru nebo 50 km dohromady.</p>}
+        {!snap.challenges.length && <p className="rounded-2xl bg-surface p-6 text-center text-muted">Výzva může mít konec, třeba 30 dní bez cukru, nebo ji můžete držet navždy.</p>}
         {groups.map(([name, list]) => list.length > 0 && <section key={name} className="mb-6"><h2 className="mb-2 text-lg font-bold">{name}</h2>
           <div className="grid gap-3">{list.map((c) => <ChallengeCard key={c.id} c={c} day={today} onOpen={() => setChallenge(c)} />)}</div></section>)}
       </>}

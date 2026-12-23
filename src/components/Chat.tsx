@@ -1,7 +1,7 @@
 'use client';
 import { ArrowDown, BellRing, ChevronLeft, ChevronRight, Copy, ImagePlus, Play, Search, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { share } from '@/lib/actions';
+import { challengeDetail, share } from '@/lib/actions';
 import { fmtFull, fmtLong, today as dayOf } from '@/lib/dates';
 import { errorText } from '@/lib/errors';
 import { num, plural } from '@/lib/format';
@@ -118,7 +118,7 @@ function SearchPanel({ onPick, onClose }: { onPick: (h: SearchHit) => void; onCl
 function ShareSheet({ onClose }: { onClose: () => void }) {
   const { snap, ix, me, partner, today, habits } = useData();
   const done = habits.filter((h) => isDone(ix.log(h.id, me.id, today)));
-  const running = snap.challenges.filter((c) => c.start_day <= today && c.end_day >= today);
+  const running = snap.challenges.filter((c) => c.start_day <= today && (c.end_day === null || c.end_day >= today));
   const row = (key: string, icon: string, title: string, detail: string, go: () => void) => (
     <li key={key}><button type="button" onClick={() => { go(); onClose(); }} className="flex min-h-15 w-full items-center gap-3 text-left"><span className="grid size-11 place-items-center rounded-xl bg-me-soft text-me"><HabitIcon name={icon} /></span>
       <span><b className="block font-semibold">{title}</b><span className="text-sm text-muted">{detail}</span></span></button></li>);
@@ -128,7 +128,7 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
       <ul>{done.map((h) => { const l = ix.log(h.id, me.id, today)!, d = h.kind === 'binary' ? 'splněno' : `${num(l.value)} ${h.unit}`.trim() + ' · splněno';
         return row(h.id, h.icon, h.title, d, () => share({ type: 'habit', ref: h.id, icon: h.icon, title: h.title, detail: d })); })}
         {running.map((c) => { const p = challengeProgress(ix, c, partner ? [me.id, partner.id] : [me.id]);
-          const d = c.scope === 'joint' ? `${num(p.total)} z ${num(p.jointTarget)} ${c.kind === 'days' ? 'dní' : c.unit}` : p.people.map((x) => `${x.user === me.id ? me.display_name : partner!.display_name} ${num(x.value)}/${num(x.target)}`).join(', ');
+          const d = challengeDetail(c, p, (u) => (u === me.id ? me.display_name : partner!.display_name));
           return row(c.id, c.icon, c.title, d, () => share({ type: 'challenge', ref: c.id, icon: c.icon, title: c.title, detail: d })); })}</ul>
     </Sheet>
   );

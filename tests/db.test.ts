@@ -76,6 +76,15 @@ describe('výzvy', () => {
     await b.c.from('challenges').delete().eq('id', c.id);
     expect(ok(await b.c.from('challenges').select())).toHaveLength(1);
   });
+  test('navždy: bez konce i cíle, jde ukončit a zase otevřít', async () => {
+    const base = { title: 'Navždy', kind: 'days', scope: 'each', start_day: day(-2) };
+    denied(await a.c.from('challenges').insert({ ...base, target: 5, end_day: null }));
+    const c = ok(await a.c.from('challenges').insert({ ...base, target: null, end_day: null }).select().single()) as { id: string };
+    const log = (d: number) => b.c.from('challenge_logs').upsert({ challenge_id: c.id, user_id: b.id, day: day(d), value: 1 });
+    ok(await log(0)); ok(await log(400)); denied(await log(-3));
+    ok(await a.c.from('challenges').update({ target: 3, end_day: day(5) }).eq('id', c.id)); denied(await log(6));
+    ok(await a.c.from('challenges').update({ target: null, end_day: null }).eq('id', c.id)); ok(await log(6));
+  });
 });
 
 describe('chat', () => {
@@ -108,14 +117,17 @@ describe('chat', () => {
   test('realtime doručí zprávu parťákovi, cizinci ne', async () => {
     const seen: string[] = [];
     const sub = (u: typeof a, tag: string) => new Promise<void>((res, rej) => {
-      u.c.channel(tag).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => seen.push(tag))
+      u.c.channel(tag).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => seen.push(`${tag} ${p.new.id}`))
         .on('system', {}, (p: { status?: string }) => (p.status === 'ok' ? res() : rej(p)))
         .subscribe();
     });
     await Promise.all([sub(b, 'b'), sub(x, 'x')]);
-    ok(await a.c.rpc('send_message', { p_id: crypto.randomUUID(), p_body: 'Potřebuju nakopnout', p_kind: 'ping' }));
-    await expect.poll(() => seen, { timeout: 10000 }).toContain('b');
+    const id = crypto.randomUUID();
+    ok(await a.c.rpc('send_message', { p_id: id, p_body: 'Potřebuju nakopnout', p_kind: 'ping' }));
+    await expect.poll(() => seen, { timeout: 10000 }).toContain(`b ${id}`);
     await new Promise((r) => setTimeout(r, 800));
-    expect(seen).toEqual(['b']);
+    // Čerstvý odběr může dostat i zprávu z předchozího testu; hlídá se proto tahle zpráva a že cizinec nemá nic.
+    expect(seen.filter((s) => s.endsWith(id))).toEqual([`b ${id}`]);
+    expect(seen.filter((s) => s.startsWith('x'))).toEqual([]);
   }, 30000);
 });

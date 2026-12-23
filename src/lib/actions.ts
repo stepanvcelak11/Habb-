@@ -1,5 +1,6 @@
 import { addDays, today } from './dates';
 import { days, num } from './format';
+import type { ChallengeProgress } from './metrics';
 import { dispatch, getState, send } from './store';
 import type { Card, Challenge, Day, Freeze, FreezeReason, Habit } from './types';
 
@@ -71,6 +72,11 @@ export const targetText = (h: Habit) => {
   const often = h.weekly_target ? `${h.weekly_target}× týdně` : 'každý den';
   return amount ? `${amount}, ${often}` : often;
 };
-export const challengeText = (c: Challenge) =>
-  `${c.kind === 'days' ? days(c.target) : `${num(c.target)} ${c.unit}`.trim()}${c.scope === 'joint' ? ' dohromady' : ', každý sám'}`;
+export const challengeText = (c: Challenge) => c.target === null ? (c.kind === 'days' ? 'Každý den, navždy' : 'Navždy')
+  : `${c.kind === 'days' ? days(c.target) : `${num(c.target)} ${c.unit}`.trim()}${c.scope === 'joint' ? ' dohromady' : ', každý sám'}`;
+export const challengeDetail = (c: Challenge, p: ChallengeProgress, name: (user: string) => string) => {
+  const unit = c.kind === 'days' ? 'dní' : c.unit;
+  if (c.target === null) return p.people.map((x) => `${name(x.user)} ${c.kind === 'days' ? days(x.value) : `${num(x.value)} ${unit}`.trim()}`).join(', ');
+  return c.scope === 'joint' ? `${num(p.total)} z ${num(p.jointTarget)} ${unit}` : p.people.map((x) => `${name(x.user)} ${num(x.value)}/${num(x.target)}`).join(', ');
+};
 export const share = (card: Card, body = '') => send({ kind: 'card', card, body });

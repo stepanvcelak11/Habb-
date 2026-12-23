@@ -43,6 +43,7 @@ export function HabitForm({ habit: h, onClose }: { habit?: Habit; onClose: () =>
         {[1, 2, 3, 4, 5, 6, 7].map((n) => <button key={n} type="button" role="radio" aria-checked={weekly === n} onClick={() => setWeekly(n)}
           className={cx('min-h-12 rounded-xl font-bold', weekly === n ? 'bg-me text-white dark:text-[#06130d]' : 'bg-surface text-muted')}>{n}×</button>)}</div>
         <p className="mt-2 text-sm text-muted">Na dnech nezáleží. Série se počítá po týdnech.</p></>}
+      {!h && <p className="mt-4 text-sm text-muted">Návyk nemá konec. Běží, dokud ho nearchivuješ.</p>}
       {h && h.kind !== 'binary' && <p className="mt-4 text-sm text-muted">Nový cíl platí pro další záznamy. Už zapsané dny se nepřepočítají.</p>}
     </Sheet>
   );

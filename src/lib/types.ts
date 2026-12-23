@@ -19,7 +19,9 @@ export interface Freeze {
 }
 export interface Challenge {
   id: string; created_by: string; title: string; icon: string; kind: 'days' | 'sum'; scope: 'each' | 'joint';
-  target: number; unit: string; start_day: Day; end_day: Day;
+  /** Obojí null = výzva navždy: bez konce a bez cílového čísla. */
+  target: number | null; end_day: Day | null;
+  unit: string; start_day: Day;
 }
 export interface ChallengeLog { challenge_id: string; user_id: string; day: Day; value: number }
 

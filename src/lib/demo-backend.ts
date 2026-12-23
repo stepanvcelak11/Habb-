@@ -29,6 +29,7 @@ export function demoBackend(): Backend {
       { id: 'f3', user_id: ME, habit_id: null, start_day: addDays(T, -96), end_day: addDays(T, -90), reason: 'travel', note: 'Dovolená', backdated: false },
     ],
     challenges: [
+      { id: 'walk', created_by: ME, title: 'Každý den ven', icon: 'footprints', kind: 'days', scope: 'each', target: null, unit: '', start_day: addDays(T, -64), end_day: null },
       { id: 'run', created_by: ME, title: 'Naběhat spolu 50 km', icon: 'footprints', kind: 'sum', scope: 'joint', target: 50, unit: 'km', start_day: addDays(T, -16), end_day: addDays(T, 13) },
       { id: 'sugar', created_by: PA, title: '30 dní bez cukru', icon: 'candy-off', kind: 'days', scope: 'each', target: 30, unit: '', start_day: addDays(T, -11), end_day: addDays(T, 18) },
       { id: 'cold', created_by: ME, title: 'Dva týdny studené sprchy', icon: 'snowflake', kind: 'days', scope: 'each', target: 12, unit: '', start_day: addDays(T, -60), end_day: addDays(T, -47) },
@@ -51,7 +52,7 @@ export function demoBackend(): Backend {
         if (v) data.habit_logs.push({ habit_id: h.id, user_id: u, day: d, value: v, target: h.target, effort: hit && rnd() < 0.5 ? 1 + Math.floor(rnd() * 5) : null });
       }
       for (const c of data.challenges) {
-        if (d < c.start_day || d > c.end_day || (d === T && u === ME)) continue;
+        if (d < c.start_day || (c.end_day && d > c.end_day) || (d === T && u === ME)) continue;
         if (c.id === 'run' ? rnd() < 0.3 : rnd() < 0.93)
           data.challenge_logs.push({ challenge_id: c.id, user_id: u, day: d, value: c.id === 'run' ? Math.round((2 + rnd() * 3) * 10) / 10 : 1 });
       }

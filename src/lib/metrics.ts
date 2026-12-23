@@ -201,26 +201,29 @@ export function rhythmWeeks(ix: Index, habits: Habit[], a: string, b: string, co
 // ───────────── Výzvy ─────────────
 
 export function challengeProgress(ix: Index, c: Challenge, users: string[]) {
-  const all = range(c.start_day, c.end_day);
+  const all = range(c.start_day, c.end_day ?? ix.today);
   const logs = ix.data.challenge_logs.filter((l) => l.challenge_id === c.id && l.value > 0);
   const people = users.map((user) => {
     const mine = new Map(logs.filter((l) => l.user_id === user).map((l) => [l.day, l.value]));
     const excused = all.filter((d) => !mine.has(d) && ix.frozen(user, null, d)).length;
     const value = c.kind === 'days' ? mine.size : [...mine.values()].reduce((a, b) => a + b, 0);
+    const streak = streaks(all.map((d): State => (mine.has(d) ? 'done' : ix.frozen(user, null, d) ? 'frozen' : d >= ix.today ? 'open' : 'missed')));
+    if (c.target === null) return { user, value, target: 0, excused, days: mine, streak, reached: false, ratio: 0 };
     // Freeze sníží cíl jen tehdy, když by se do zbylých dnů nevešel. Součtové cíle (km) nemění.
     const target = c.kind === 'days' && c.scope === 'each' ? Math.max(1, Math.min(c.target, all.length - excused)) : c.target;
-    return { user, value, target, excused, days: mine, reached: value >= target, ratio: Math.min(1, value / target) };
+    return { user, value, target, excused, days: mine, streak, reached: value >= target, ratio: Math.min(1, value / target) };
   });
   const total = people.reduce((s, p) => s + p.value, 0);
   const slots = all.length * users.length - people.reduce((s, p) => s + p.excused, 0);
-  const jointTarget = c.kind === 'days' ? Math.max(1, Math.min(c.target, slots)) : c.target;
-  const phase = ix.today < c.start_day ? 'upcoming' as const : ix.today > c.end_day ? 'finished' as const : 'active' as const;
+  const jointTarget = c.target === null ? 0 : c.kind === 'days' ? Math.max(1, Math.min(c.target, slots)) : c.target;
+  const phase = ix.today < c.start_day ? 'upcoming' as const : c.end_day !== null && ix.today > c.end_day ? 'finished' as const : 'active' as const;
   const elapsed = phase === 'upcoming' ? 0 : Math.min(all.length, diffDays(c.start_day, ix.today) + 1);
   const together = all.filter((d) => people.length > 1 && people.every((p) => p.days.has(d))).length;
   return {
     phase, people, total, jointTarget, elapsed, length: all.length, together,
-    daysLeft: phase === 'finished' ? 0 : diffDays(ix.today, c.end_day) + 1,
-    jointRatio: Math.min(1, total / jointTarget),
-    success: c.scope === 'joint' ? total >= jointTarget : people.every((p) => p.reached),
+    daysLeft: c.end_day === null ? null : phase === 'finished' ? 0 : diffDays(ix.today, c.end_day) + 1,
+    jointRatio: jointTarget ? Math.min(1, total / jointTarget) : 0,
+    success: c.target === null ? false : c.scope === 'joint' ? total >= jointTarget : people.every((p) => p.reached),
   };
 }
+export type ChallengeProgress = ReturnType<typeof challengeProgress>;

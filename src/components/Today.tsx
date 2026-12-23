@@ -152,7 +152,7 @@ export function Today({ openSettings, go }: { openSettings: () => void; go: (tab
   ];
   const challenges = snap.challenges.filter((c) => {
     const p = challengeProgress(ix, c, [me.id]);
-    return p.phase === 'active' || (p.phase === 'finished' && c.end_day >= addDays(today, -5));
+    return p.phase === 'active' || (p.phase === 'finished' && c.end_day! >= addDays(today, -5));
   });
   return (
     <Page title={day === today ? fmtLong(day) : `Zpětně: ${fmtLong(day)}`} actions={<IconButton onClick={openSettings} aria-label="Nastavení"><Settings size={22} /></IconButton>}
