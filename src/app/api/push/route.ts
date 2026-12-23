@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     tag: msg.kind === 'ping' ? 'ping' : 'chat', url: '/?tab=chat',
   });
 
-  const vapidDetails = { subject: process.env.VAPID_SUBJECT || 'https://example.com', publicKey: pub, privateKey: priv };
+  const vapidDetails = { subject: process.env.VAPID_SUBJECT || `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'example.com'}`, publicKey: pub, privateKey: priv };
   const { data: targets } = await sb.rpc('partner_push_targets') as { data: { endpoint: string; p256dh: string; auth: string }[] | null };
   const results = await Promise.all((targets ?? []).filter((t) => PUSH_HOSTS.test(new URL(t.endpoint).hostname)).map(async (t) => {
     try {

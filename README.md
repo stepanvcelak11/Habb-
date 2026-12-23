@@ -37,7 +37,6 @@ npx web-push generate-vapid-keys
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publishable / anon klíč |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Public Key z kroku 2 |
 | `VAPID_PRIVATE_KEY` | Private Key z kroku 2 |
-| `VAPID_SUBJECT` | `mailto:` a tvůj e-mail |
 
 3. **Deploy**. Odkaz je pak v projektu pod **Domains** (`něco.vercel.app`). Pošli právě tenhle; adresy jednotlivých nasazení chtějí přihlášení k Vercelu.
 4. V Supabase **Authentication → URL Configuration** nastav tenhle odkaz jako **Site URL**.
