@@ -53,6 +53,39 @@ describe('dvojice a návyky', () => {
   });
 });
 
+describe('soukromé návyky', () => {
+  test('parťák nevidí návyk, záznam ani jeho freeze, ani přes realtime', async () => {
+    const seen: string[] = [];
+    await new Promise<void>((res, rej) => {
+      const ch = b.c.channel('soukromi');
+      for (const table of ['habits', 'habit_logs', 'freezes', 'pairs'])
+        ch.on('postgres_changes', { event: '*', schema: 'public', table }, (p) => seen.push(`${table} ${(p.new as { habit_id?: string; id?: string }).habit_id ?? (p.new as { id?: string }).id}`));
+      ch.on('system', {}, (p: { status?: string }) => (p.status === 'ok' ? res() : rej(p))).subscribe();
+    });
+    const make = async (mode: string) => (ok(await a.c.from('habits').insert({ title: 'Tajné', mode, kind: 'binary' }).select().single()) as { id: string }).id;
+    const count = async (u: typeof a, id: string) => Promise.all([['habits', 'id'], ['habit_logs', 'habit_id'], ['freezes', 'habit_id']]
+      .map(async ([t, k]) => ok(await u.c.from(t).select().eq(k, id))!.length));
+    const fill = async (id: string) => {
+      ok(await a.c.from('habit_logs').upsert({ habit_id: id, user_id: a.id, day: day(0), value: 1, effort: 3 }));
+      ok(await a.c.from('freezes').insert({ habit_id: id, start_day: day(40), end_day: day(41), reason: 'rest' }));
+    };
+    const id = await make('private'); await fill(id);
+    expect(await count(a, id)).toEqual([1, 1, 1]); expect(await count(b, id)).toEqual([0, 0, 0]); expect(await count(x, id)).toEqual([0, 0, 0]);
+    denied(await b.c.from('habit_logs').upsert({ habit_id: id, user_id: b.id, day: day(0), value: 1 }));
+    await b.c.from('habits').update({ mode: 'together' }).eq('id', id); expect(await count(b, id)).toEqual([0, 0, 0]);
+
+    const later = await make('solo'); await fill(later); expect(await count(b, later)).toEqual([1, 1, 1]);
+    await expect.poll(() => seen, { timeout: 10000 }).toContain(`habits ${later}`);
+    ok(await a.c.from('habits').update({ mode: 'private' }).eq('id', later)); expect(await count(b, later)).toEqual([0, 0, 0]);
+    await expect.poll(() => seen, { timeout: 10000 }).toContain(`pairs ${pair}`);              // parťákova appka si načte stav bez něj
+    expect(seen.filter((s) => s.endsWith(id))).toEqual([]);
+
+    denied(await a.c.from('habits').update({ mode: 'private' }).eq('id', shared), 'shared_habit_private');
+    denied(await b.c.from('habits').update({ mode: 'private' }).eq('id', shared));
+    for (const h of [id, later]) { ok(await a.c.from('freezes').delete().eq('habit_id', h)); ok(await a.c.from('habits').update({ archived_at: new Date().toISOString() }).eq('id', h)); }
+  }, 30000);
+});
+
 describe('freeze', () => {
   const freeze = (from: number, to: number) => a.c.from('freezes').insert({ start_day: day(from), end_day: day(to), reason: 'sick' }).select().single();
   test('pravidla zpětného a dopředného freeze', async () => {

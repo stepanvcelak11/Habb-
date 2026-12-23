@@ -1,4 +1,5 @@
 'use client';
+import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { archiveHabit, saveHabit } from '@/lib/actions';
 import type { Habit, HabitKind } from '@/lib/types';
@@ -26,10 +27,13 @@ export function HabitForm({ habit: h, onClose }: { habit?: Habit; onClose: () =>
 
       <p className="mt-4 mb-1.5 text-[15px] font-semibold">Kdo ho plní</p>
       <div className="grid grid-cols-2 gap-2">
-        {([['together', 'Oba', `Ty i ${name} si odškrtáváte svůj díl`], ['solo', 'Jen já', `${partner ? name : 'Parťák'} vidí, jak se ti daří`]] as const).map(([v, t, d]) => (
-          <button key={v} type="button" aria-pressed={mode === v} disabled={!!h && h.owner_id !== me.id} onClick={() => setMode(v)}
-            className={cx('rounded-xl p-3 text-left', mode === v ? 'bg-me-soft ring-2 ring-me' : 'bg-surface')}><b className="block">{t}</b><span className="text-sm text-muted first-letter:uppercase">{d}</span></button>))}
+        {([['together', 'Oba', `Ty i ${name} si odškrtáváte svůj díl`], ['solo', 'Jen já', `${partner ? name : 'Parťák'} vidí, jak se ti daří`], ['private', 'Soukromý', 'Vidíš ho jen ty. Do společných kruhů a souhrnů se nepočítá']] as const).map(([v, t, d]) => (
+          <button key={v} type="button" aria-pressed={mode === v} disabled={!!h && (h.owner_id !== me.id || (v === 'private' && h.mode === 'together'))} onClick={() => setMode(v)}
+            className={cx('rounded-xl p-3 text-left disabled:opacity-50', v === 'private' && 'col-span-2', mode === v ? 'bg-me-soft ring-2 ring-me' : 'bg-surface')}><b className="flex items-center gap-1.5">{v === 'private' && <Lock size={15} />}{t}</b><span className="text-sm text-muted first-letter:uppercase">{d}</span></button>))}
       </div>
+      {h?.mode === 'together' && h.owner_id === me.id && <p className="mt-2 text-sm text-muted">Společný návyk skrýt nejde, jsou v něm i záznamy druhého. Založ si nový soukromý.</p>}
+      {h?.mode === 'private' && mode !== 'private' && <p className="mt-2 text-sm font-semibold">Po uložení uvidí {name} návyk i všechny jeho dosavadní záznamy.</p>}
+      {h?.mode === 'solo' && mode === 'private' && <p className="mt-2 text-sm text-muted">Návyk druhému zmizí. Co už je nasdílené v chatu, tam zůstane.</p>}
 
       {!h && <><p className="mt-4 mb-1.5 text-[15px] font-semibold">Co se zapisuje</p>
         <Segmented label="Typ" value={kind} onChange={setKind} options={[['binary', 'Ano / ne'], ['count', 'Počet'], ['duration', 'Čas']]} /></>}

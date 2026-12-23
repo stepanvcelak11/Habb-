@@ -1,5 +1,5 @@
 'use client';
-import { BellRing, Check, ChevronRight, Plus, Settings, Snowflake } from 'lucide-react';
+import { BellRing, Check, ChevronRight, Lock, Plus, Settings, Snowflake } from 'lucide-react';
 import { useState } from 'react';
 import { buzz, freezeSpan, logHabit, REASONS, setEnergy, targetText } from '@/lib/actions';
 import { addDays, fmtLong, fmtShort, monday, range, WEEKDAYS, weekday } from '@/lib/dates';
@@ -137,7 +137,7 @@ function PingButton() {
 }
 
 export function Today({ openSettings, go }: { openSettings: () => void; go: (tab: string) => void }) {
-  const { snap, ix, today, habits, me, partner } = useData();
+  const { snap, ix, today, habits, shared, me, partner } = useData();
   const [picked, setDay] = useState<Day | null>(null);          // null = drž se dneška i po půlnoci
   const day = picked && picked >= addDays(today, -6) && picked < today ? picked : today;
   const [open, setOpen] = useState<Habit | null>(null);
@@ -148,6 +148,7 @@ export function Today({ openSettings, go }: { openSettings: () => void; go: (tab
   const groups: [string, Habit[]][] = [
     ['Společné', habits.filter((h) => h.mode === 'together')],
     ['Jen moje', habits.filter((h) => h.mode === 'solo' && h.owner_id === me.id)],
+    ['Soukromé', habits.filter((h) => h.mode === 'private')],
     [`${partner?.display_name ?? 'Parťák'} si plní`, habits.filter((h) => h.mode === 'solo' && h.owner_id !== me.id)],
   ];
   const challenges = snap.challenges.filter((c) => {
@@ -157,8 +158,8 @@ export function Today({ openSettings, go }: { openSettings: () => void; go: (tab
   return (
     <Page title={day === today ? fmtLong(day) : `Zpětně: ${fmtLong(day)}`} actions={<IconButton onClick={openSettings} aria-label="Nastavení"><Settings size={22} /></IconButton>}
       field={<>
-        <Circles me={dayScore(ix, habits, me.id, day)} partner={partner && dayScore(ix, habits, partner.id, day)} names={[me.display_name, partner?.display_name ?? 'Parťák']} />
-        <WeekStrip ix={ix} habits={habits} day={day} onPick={(d) => setDay(d === today ? null : d)} me={me.id} partner={partner?.id} />
+        <Circles me={dayScore(ix, shared, me.id, day)} partner={partner && dayScore(ix, shared, partner.id, day)} names={[me.display_name, partner?.display_name ?? 'Parťák']} />
+        <WeekStrip ix={ix} habits={shared} day={day} onPick={(d) => setDay(d === today ? null : d)} me={me.id} partner={partner?.id} />
         <div className="mt-3"><p className="text-sm font-semibold">Kolik máš {day === today ? 'dnes' : 'ten den'} energie?</p>
           <Scale onField label="Energie dne" low="málo" high="hodně" value={energy} onChange={(v) => setEnergy(day, v)} /></div>
       </>}>
@@ -181,7 +182,7 @@ export function Today({ openSettings, go }: { openSettings: () => void; go: (tab
           <p className="mt-1 text-muted">Začněte jedním, který zvládnete i ve špatný den.</p><Button className="mt-4" onClick={() => setSheet('new')}><Plus size={20} />Přidat návyk</Button></div>
       )}
       {groups.map(([name, list]) => list.length > 0 && (
-        <section key={name} className="mb-6"><h2 className="mb-1 text-lg font-bold">{name}</h2>
+        <section key={name} className="mb-6"><h2 className="mb-1 flex items-center gap-2 text-lg font-bold">{name}{name === 'Soukromé' && <span className="flex items-center gap-1 text-sm font-normal text-muted"><Lock size={14} />vidíš jen ty</span>}</h2>
           <ul>{list.map((h) => <HabitRow key={h.id + day} h={h} day={day} onOpen={() => setOpen(h)} />)}</ul></section>
       ))}
       {challenges.length > 0 && (

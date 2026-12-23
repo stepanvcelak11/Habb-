@@ -19,7 +19,9 @@ export function useData() {
   const t = useToday();
   const ix = useMemo(() => buildIndex(snap, t), [snap, t]);
   const habits = useMemo(() => snap.habits.filter((h) => !h.archived_at), [snap.habits]);
-  return { snap, ix, today: t, habits, me: snap.me, partner: snap.partner };
+  // Kruhy a souhrnné statistiky stojí jen na tom, co vidí oba, aby oběma ukazovaly totéž.
+  const shared = useMemo(() => habits.filter((h) => h.mode !== 'private'), [habits]);
+  return { snap, ix, today: t, habits, shared, me: snap.me, partner: snap.partner };
 }
 
 // Podepsané adresy médií se žádají po dávkách, jedna žádost na vykreslení.

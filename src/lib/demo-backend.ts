@@ -20,6 +20,7 @@ export function demoBackend(): Backend {
       habit('read', 'Číst', 'book', { kind: 'duration', target: 20, unit: 'min' }),
       habit('gym', 'Posilovna', 'dumbbell', { weekly_target: 3 }),
       habit('sleep', 'V posteli do jedenácti', 'moon', { mode: 'solo', start_day: addDays(T, -80) }),
+      habit('save', 'Neutrácet za blbosti', 'piggy-bank', { mode: 'private', start_day: addDays(T, -40) }),
       habit('piano', 'Hrát na klavír', 'music', { mode: 'solo', owner_id: PA, kind: 'duration', target: 15, unit: 'min', start_day: addDays(T, -60) }),
     ],
     habit_logs: [], day_checkins: [], challenge_logs: [],
@@ -43,7 +44,7 @@ export function demoBackend(): Backend {
       const energy = 1 + Math.floor(rnd() * 5);
       if (d < T && rnd() < 0.75) data.day_checkins.push({ user_id: u, day: d, energy });
       for (const h of data.habits) {
-        if ((h.mode === 'solo' && h.owner_id !== u) || d < h.start_day) continue;
+        if ((h.mode !== 'together' && h.owner_id !== u) || d < h.start_day) continue;
         if (d === T && (u === ME ? h.id !== 'water' : h.id !== 'read' && h.id !== 'water')) continue;
         const p = h.weekly_target ? 0.42 : mood + (energy - 3) * 0.09 + (u === ME ? 0.04 : 0);
         const hit = d === T ? u === PA : rnd() < p;

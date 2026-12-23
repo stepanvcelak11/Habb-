@@ -23,7 +23,7 @@ export function HabitSheet({ h, day, onClose }: { h: Habit; day: Day; onClose: (
   const save = () => { if (value !== null) { logHabit(h, day, value, effort); onClose(); } };
   return (
     <Sheet title={h.title} onClose={onClose} footer={mine && <Button onClick={save} disabled={value === null}>Uložit</Button>}>
-      <p className="text-muted">{targetText(h)} · {day === today ? 'dnes' : fmtLong(day)}</p>
+      <p className="text-muted">{h.mode === 'private' && 'Soukromý · '}{targetText(h)} · {day === today ? 'dnes' : fmtLong(day)}</p>
       {mine && <>
         {h.kind === 'binary' ? (
           <div className="mt-4 grid grid-cols-2 gap-2">
@@ -64,7 +64,7 @@ export function HabitSheet({ h, day, onClose }: { h: Habit; day: Day; onClose: (
               {eff !== null && <><dt>Náročnost</dt><dd>{num(eff)} z 5</dd></>}</dl></div>;
         })}
       </div>
-      {mine && isDone(log) && (
+      {mine && h.mode !== 'private' && isDone(log) && (
         <Button tone="soft" className="mt-5 w-full" onClick={() => {
           share({ type: 'habit', ref: h.id, icon: h.icon, title: h.title, detail: h.kind === 'binary' ? 'splněno' : `${num(log!.value)} ${h.unit}`.trim() + ' · splněno' });
           toast('Sdíleno do chatu.'); onClose();

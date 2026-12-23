@@ -5,7 +5,7 @@ export interface Pair { id: string; invite_code: string | null; freeze_backdate_
 
 export type HabitKind = 'binary' | 'count' | 'duration';
 export interface Habit {
-  id: string; owner_id: string; mode: 'together' | 'solo'; title: string; icon: string;
+  id: string; owner_id: string; /** private = vidí jen vlastník */ mode: 'together' | 'solo' | 'private'; title: string; icon: string;
   kind: HabitKind; target: number; unit: string; weekly_target: number | null;
   start_day: Day; archived_at: string | null;
 }

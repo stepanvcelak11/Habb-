@@ -1,4 +1,5 @@
 'use client';
+import { Lock } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { addDays, fmtLong, fmtMonth, fmtShort, monday, range, WEEKDAYS, WEEKDAYS_IN } from '@/lib/dates';
 import { num, pct, plural } from '@/lib/format';
@@ -26,7 +27,7 @@ function Columns({ cols, color, name }: { cols: Col[]; color: string; name: stri
 }
 
 function Heatmap({ p, color }: { p: Profile; color: string }) {
-  const { ix, habits, today } = useData();
+  const { ix, shared: habits, today } = useData();
   const box = useRef<HTMLDivElement>(null);
   const [pick, setPick] = useState<string>(today);
   const first = habits.reduce((m, h) => (h.start_day < m ? h.start_day : m), today);
@@ -53,7 +54,7 @@ const Cell = ({ month, children }: { month: string | null; children: React.React
   <>{month !== null && <span className="row-start-1 w-[17px] overflow-visible text-[11px] leading-[17px] whitespace-nowrap text-muted">{month}</span>}{children}</>;
 
 function Rhythm({ partner }: { partner: Profile }) {
-  const { ix, habits, me, today } = useData();
+  const { ix, shared: habits, me, today } = useData();
   const r = rhythm(ix, habits, me.id, partner.id, addDays(today, -29), today);
   const weeks = rhythmWeeks(ix, habits, me.id, partner.id);
   const max = Math.max(1, ...weeks.map((w) => w.both + w.single));
@@ -79,16 +80,16 @@ function Rhythm({ partner }: { partner: Profile }) {
 }
 
 export function Stats() {
-  const { ix, habits, me, partner } = useData();
+  const { ix, habits, shared, me, partner } = useData();
   const [who, setWho] = useState<'me' | 'partner'>('me');
   const p = who === 'partner' && partner ? partner : me;
   const color = p === me ? 'var(--me)' : 'var(--partner)';
   const mine = habits.filter((h) => participates(h, p.id));
-  const ok = overallSuccess(ix, habits, p.id);
-  const wd = byWeekday(ix, habits, p.id);
-  const en = energyLink(ix, habits, p.id);
+  const ok = overallSuccess(ix, shared, p.id);
+  const wd = byWeekday(ix, shared, p.id);
+  const en = energyLink(ix, shared, p.id);
   const rows = useMemo(() => mine.map((h) => ({ h, s: streaks(timeline(ix, h, p.id)), ok: success(ix, h, p.id), effort: averageEffort(ix, h, p.id) })), [ix, p.id]); // eslint-disable-line
-  const daily = rows.filter((r) => !r.h.weekly_target && r.s.average !== null);
+  const daily = rows.filter((r) => r.h.mode !== 'private' && !r.h.weekly_target && r.s.average !== null);
   const avg = daily.length ? daily.reduce((a, r) => a + r.s.average!, 0) / daily.length : null;
   const low = weighted(en.levels.slice(0, 2)), high = weighted(en.levels.slice(3));
   const h2 = 'mb-2 text-lg font-bold';
@@ -111,9 +112,9 @@ export function Stats() {
         <section className="md:col-span-2"><h2 className={h2}>Jednotlivé návyky</h2>
           <div className="-mx-4 overflow-x-auto px-4"><table className="w-full min-w-[420px] text-[15px] tabular-nums [&_td]:py-2.5 [&_td]:text-right [&_td:first-child]:text-left [&_th]:pb-1.5 [&_th]:text-right [&_th]:text-[13px] [&_th]:font-normal [&_th]:text-muted [&_th:first-child]:text-left">
             <thead><tr><th>Návyk</th><th>30 dní</th><th>Série</th><th>Průměr</th><th>Nejdelší</th><th>Dřina</th></tr></thead>
-            <tbody>{rows.map(({ h, s, ok: o, effort }) => { const u = h.weekly_target ? ' týd.' : ''; return <tr key={h.id} className="border-t border-line"><td className="pr-3 font-semibold">{h.title}</td><td>{pct(o.rate)}</td><td>{s.current}{u}</td><td>{s.average === null ? '–' : num(s.average) + u}</td><td>{s.best}{u}</td><td>{effort === null ? '–' : num(effort)}</td></tr>; })}</tbody></table></div>
+            <tbody>{rows.map(({ h, s, ok: o, effort }) => { const u = h.weekly_target ? ' týd.' : ''; return <tr key={h.id} className="border-t border-line"><td className="pr-3 font-semibold">{h.title}{h.mode === 'private' && <Lock size={13} className="ml-1.5 inline text-muted" aria-label="soukromý" />}</td><td>{pct(o.rate)}</td><td>{s.current}{u}</td><td>{s.average === null ? '–' : num(s.average) + u}</td><td>{s.best}{u}</td><td>{effort === null ? '–' : num(effort)}</td></tr>; })}</tbody></table></div>
           {!rows.length && <p className="text-muted">Zatím žádné návyky.</p>}
-          <p className="mt-2 text-sm text-muted">Freeze dny se do procent nepočítají a série nepřeruší. Návyky s týdenním cílem mají sérii v týdnech.</p></section>
+          <p className="mt-2 text-sm text-muted">Freeze dny se do procent nepočítají a série nepřeruší. Návyky s týdenním cílem mají sérii v týdnech.{mine.some((h) => h.mode === 'private') && ' Soukromé návyky jsou jen v téhle tabulce, do souhrnů nahoře se nepočítají.'}</p></section>
       </div>
     </Page>
   );

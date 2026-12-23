@@ -78,7 +78,7 @@ Obrazovka = poslední známý stav serveru + fronta neodeslaných změn. Zápis 
 | Tabulka | K čemu |
 |---|---|
 | `profiles`, `pairs`, `pair_members` | uživatelé a dvojice; klíč `(pair_id, slot 1/2)` nepustí třetího |
-| `habits` | typ `binary/count/duration`, cíl, `weekly_target`, režim `together/solo` |
+| `habits` | typ `binary/count/duration`, cíl, `weekly_target`, režim `together/solo/private` (private vidí jen vlastník) |
 | `habit_logs` | hodnota za den, náročnost 1–5 a **cíl platný v den záznamu** |
 | `day_checkins` | energie dne 1–5 |
 | `freezes` | období, důvod, volitelně jen jeden návyk, příznak „zadáno zpětně“ |

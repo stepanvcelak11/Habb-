@@ -22,6 +22,7 @@ export function Manage() {
     .map(([k, t]) => [t, snap.challenges.filter((c) => phase(c) === k).sort((a, b) => (b.end_day ?? '9999').localeCompare(a.end_day ?? '9999'))] as const);
   const habitGroups: [string, Habit[]][] = [
     ['Plníme oba', habits.filter((h) => h.mode === 'together')], ['Jen já', habits.filter((h) => h.mode === 'solo' && h.owner_id === me.id)],
+    ['Soukromé, vidíš jen ty', habits.filter((h) => h.mode === 'private')],
     [`Jen ${partner?.display_name}`, habits.filter((h) => h.mode === 'solo' && h.owner_id !== me.id)]];
   return (
     <Page title="Výzvy a návyky">

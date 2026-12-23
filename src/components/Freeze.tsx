@@ -19,6 +19,7 @@ export function FreezeSheet({ day, onClose }: { day: Day; onClose: () => void })
   const [habit, setHabit] = useState('');
   const [note, setNote] = useState('');
   const [tell, setTell] = useState(true);
+  const secret = habits.find((h) => h.id === habit)?.mode === 'private';
   const length = from && to ? diffDays(from, to) + 1 : 0;
   const problem = !from || !to ? 'Vyber oba dny.' : to < from ? 'Konec je dřív než začátek.' : from < min ? `Zpětně jde freeze nejvýš ${days(back)}.`
     : from > addDays(today, 180) ? 'Začátek je moc daleko.' : length > 61 ? 'Najednou jde nejvýš 61 dní.' : null;
@@ -26,7 +27,7 @@ export function FreezeSheet({ day, onClose }: { day: Day; onClose: () => void })
   const save = () => {
     const f = { start_day: from, end_day: to, reason, habit_id: habit || null, note: note.trim() };
     const id = addFreeze(f);
-    if (tell) share({ type: 'freeze', ref: id, icon: 'snowflake', title: `Freeze: ${REASONS[reason].toLowerCase()}`,
+    if (tell && !secret) share({ type: 'freeze', ref: id, icon: 'snowflake', title: `Freeze: ${REASONS[reason].toLowerCase()}`,
       detail: `${freezeSpan(f, fmtShort)}${habit ? ` · ${habits.find((h) => h.id === habit)?.title}` : ''}` }, f.note);
     toast('Freeze platí, série je v bezpečí.');
     onClose();
@@ -45,7 +46,7 @@ export function FreezeSheet({ day, onClose }: { day: Day; onClose: () => void })
       <Field label="Pro co"><select className="field-input" value={habit} onChange={(e) => setHabit(e.target.value)}>
         <option value="">Všechny moje návyky</option>{habits.filter((h) => participates(h, me.id)).map((h) => <option key={h.id} value={h.id}>{h.title}</option>)}</select></Field>
       <Field label="Poznámka"><input className="field-input" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nepovinné" /></Field>
-      <label className="mt-3 flex min-h-12 items-center gap-3"><input type="checkbox" className="size-5 accent-(--me)" checked={tell} onChange={(e) => setTell(e.target.checked)} />Dát vědět v chatu</label>
+      {secret ? <p className="mt-3 text-sm text-muted">Freeze soukromého návyku uvidíš jen ty.</p> : <label className="mt-3 flex min-h-12 items-center gap-3"><input type="checkbox" className="size-5 accent-(--me)" checked={tell} onChange={(e) => setTell(e.target.checked)} />Dát vědět v chatu</label>}
       {list.length > 0 && <><h3 className="mt-5 mb-1 font-bold">Domluvené freeze</h3>
         <ul>{list.map((f) => (
           <li key={f.id} className="flex items-center gap-3 border-b border-line py-2 last:border-0">

@@ -116,8 +116,8 @@ function SearchPanel({ onPick, onClose }: { onPick: (h: SearchHit) => void; onCl
 }
 
 function ShareSheet({ onClose }: { onClose: () => void }) {
-  const { snap, ix, me, partner, today, habits } = useData();
-  const done = habits.filter((h) => isDone(ix.log(h.id, me.id, today)));
+  const { snap, ix, me, partner, today, shared } = useData();
+  const done = shared.filter((h) => isDone(ix.log(h.id, me.id, today)));
   const running = snap.challenges.filter((c) => c.start_day <= today && (c.end_day === null || c.end_day >= today));
   const row = (key: string, icon: string, title: string, detail: string, go: () => void) => (
     <li key={key}><button type="button" onClick={() => { go(); onClose(); }} className="flex min-h-15 w-full items-center gap-3 text-left"><span className="grid size-11 place-items-center rounded-xl bg-me-soft text-me"><HabitIcon name={icon} /></span>
