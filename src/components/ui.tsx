@@ -97,14 +97,17 @@ export function IconPicker({ value, onChange }: { value: string; onChange: (v: s
 
 export function Page({ title, actions, field, children }: { title: string; actions?: ReactNode; field?: ReactNode; children: ReactNode }) {
   return (
-    <div className="h-full overflow-y-auto overscroll-contain bg-bg">
-      <div className="bg-field pt-[env(safe-area-inset-top)] text-on-field">
+    <div className="flex h-full flex-col bg-bg">
+      <div className="h-[env(safe-area-inset-top)] shrink-0 bg-field" />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="bg-field text-on-field">
         <div className="mx-auto max-w-3xl px-4 pb-5">
           <header className="flex min-h-16 items-center justify-between gap-3"><h1 className="text-2xl font-bold first-letter:uppercase">{title}</h1><div className="flex gap-1">{actions}</div></header>
           {field}
         </div>
       </div>
       <div className="mx-auto max-w-3xl px-4 pt-5 pb-8">{children}</div>
+      </div>
     </div>
   );
 }
