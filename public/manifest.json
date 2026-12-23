@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Habb: návyky ve dvou",
+  "short_name": "Habb",
+  "description": "Sdílené návyky, výzvy a chat pro dva.",
+  "lang": "cs",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f3d30",
+  "theme_color": "#0f3d30",
+  "categories": ["lifestyle", "health", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Dnes", "url": "/?tab=dnes" },
+    { "name": "Chat", "url": "/?tab=chat" }
+  ]
+}

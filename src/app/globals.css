@@ -1,0 +1,66 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/onest';
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Já = zelená, parťák = oranžová, freeze = ledová. Barva vždy patří člověku, nikdy pořadí. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --surface: #f1f5ef; --raise: #ffffff; --line: #dbe3d9; --ink: #14231d; --muted: #566860;
+  --me: #0f7f5f; --partner: #d9822b; --both: #14231d; --ice: #3f7fae; --ice-soft: #dcebf5; --bad: #b3372a;
+  --me-soft: #d9efe5; --partner-soft: #fbe8d3;
+  --field: #0f3d30; --on-field: #f3f7f2; --field-2: #1b5141; --on-field-muted: #b9d0c5;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1311; --surface: #19211d; --raise: #222c27; --line: #2e3a34; --ink: #ecf2ee; --muted: #9db0a6;
+  --me: #2fa981; --partner: #e07a45; --both: #ecf2ee; --ice: #7db7de; --ice-soft: #1c3242; --bad: #f08a7c;
+  --me-soft: #173a2d; --partner-soft: #43291a;
+  --field: #11291f; --on-field: #ecf2ee; --field-2: #1d3b2f; --on-field-muted: #9db8ab;
+}
+@theme inline {
+  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-raise: var(--raise); --color-line: var(--line);
+  --color-ink: var(--ink); --color-muted: var(--muted); --color-me: var(--me); --color-partner: var(--partner);
+  --color-me-soft: var(--me-soft); --color-partner-soft: var(--partner-soft);
+  --color-ice: var(--ice); --color-ice-soft: var(--ice-soft); --color-bad: var(--bad);
+  --color-field: var(--field); --color-field-2: var(--field-2); --color-on-field: var(--on-field); --color-on-field-muted: var(--on-field-muted);
+}
+
+@layer base {
+  html, body { height: 100%; }
+  body {
+    background: var(--field); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.45;
+    overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
+  }
+  button, a, label, summary { touch-action: manipulation; }
+  button:not(:disabled), summary, [role='button'] { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+  input, textarea, select { font-size: 16px; }              /* pod 16 px iOS stránku přiblíží */
+  h1, h2, h3 { text-wrap: balance; }
+  dialog { color: inherit; }
+}
+
+@utility field-input {
+  width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; background: var(--surface);
+  border: 1px solid var(--line); color: var(--ink);
+  &::placeholder { color: var(--muted); }
+}
+/* Freeze má vedle barvy i šrafování, aby byl poznat i bez rozlišení barev. */
+@utility hatch {
+  background-color: var(--ice-soft);
+  background-image: repeating-linear-gradient(135deg, var(--ice) 0 1.5px, transparent 1.5px 5px);
+}
+@utility no-bar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+
+.sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh; margin: 0; padding: 0; border: 0;
+  border-radius: 24px 24px 0 0; background: var(--bg); overflow: hidden; }
+.sheet[open] { display: flex; flex-direction: column; animation: rise .24s cubic-bezier(.2, .8, .3, 1); }
+.sheet::backdrop { background: rgb(6 18 13 / .55); }
+@media (min-width: 640px) { .sheet { inset: 0; margin: auto; width: 480px; height: fit-content; max-height: 86dvh; border-radius: 24px; } }
+.lightbox { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #050a08; color: #fff; }
+
+@keyframes rise { from { transform: translateY(28px); opacity: 0; } }
+@keyframes pop { 40% { transform: scale(1.14); } }
+.pop { animation: pop .28s ease-out; }
+.level { transition: transform .7s cubic-bezier(.2, .8, .3, 1); }
+@media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }

@@ -1,0 +1,25 @@
+project_id = "habb"
+
+[api]
+port = 54321
+schemas = ["public"]
+max_rows = 5000
+
+[db]
+port = 54322
+major_version = 17
+
+[storage]
+file_size_limit = "50MiB"
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/**"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+[analytics]
+enabled = false
