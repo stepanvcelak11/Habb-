@@ -1,7 +1,9 @@
 'use client';
 import { X } from 'lucide-react';
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
+import { addDays, fmtShort } from '@/lib/dates';
 import { parseNum } from '@/lib/format';
+import type { Day } from '@/lib/types';
 import { HabitIcon, ICONS } from './icons';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -47,6 +49,14 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
       ))}
     </div>
   );
+}
+
+/** Dnes / Včera / Předevčírem, případně i starší den, ze kterého se přišlo. */
+export function DayPicker({ day, today, from, to = today, onChange }: { day: Day; today: Day; from?: Day; to?: Day; onChange: (d: Day) => void }) {
+  const days: [Day, string][] = [[addDays(today, -2), 'Předevčírem'], [addDays(today, -1), 'Včera'], [today, 'Dnes']];
+  const list = days.filter(([d]) => (!from || d >= from) && d <= to);
+  if (!list.some(([d]) => d === day)) list.unshift([day, fmtShort(day)]);
+  return list.length > 1 || day !== today ? <Segmented label="Za který den" value={day} onChange={onChange} options={list} /> : null;
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {

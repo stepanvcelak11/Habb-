@@ -9,22 +9,25 @@ import { toast } from '@/lib/store';
 import type { Day, Habit } from '@/lib/types';
 import { useData } from './hooks';
 import { HabitIcon } from './icons';
-import { Button, cx, NumberInput, Scale, Sheet } from './ui';
+import { Button, cx, DayPicker, NumberInput, Scale, Sheet } from './ui';
 
 /** Podrobnější záznam: přesná hodnota, náročnost, sdílení a poslední čtyři týdny. */
-export function HabitSheet({ h, day, onClose }: { h: Habit; day: Day; onClose: () => void }) {
+export function HabitSheet({ h, day: opened, onClose }: { h: Habit; day: Day; onClose: () => void }) {
   const { ix, me, partner, today } = useData();
+  const [day, setDay] = useState(opened);
   const mine = participates(h, me.id), who = mine ? me.id : h.owner_id;
   const log = ix.log(h.id, who, day), target = log?.target ?? h.target;
   const [value, setValue] = useState<number | null>(log?.value ?? 0);
   const [effort, setEffort] = useState<number | null>(log?.effort ?? null);
   const steps = h.kind === 'duration' ? [5, 10, 15] : [1, 5, 10];
   const people = h.mode === 'together' && partner ? [me, partner] : [who === me.id ? me : partner!];
+  const pick = (d: Day) => { const l = ix.log(h.id, who, d); setDay(d); setValue(l?.value ?? 0); setEffort(l?.effort ?? null); };
   const save = () => { if (value !== null) { logHabit(h, day, value, effort); onClose(); } };
   return (
     <Sheet title={h.title} onClose={onClose} footer={mine && <Button onClick={save} disabled={value === null}>Uložit</Button>}>
       <p className="text-muted">{h.mode === 'private' && 'Soukromý · '}{targetText(h)} · {day === today ? 'dnes' : fmtLong(day)}</p>
       {mine && <>
+        <div className="mt-4"><DayPicker day={day} today={today} onChange={pick} /></div>
         {h.kind === 'binary' ? (
           <div className="mt-4 grid grid-cols-2 gap-2">
             {([[1, 'Splněno'], [0, 'Nesplněno']] as const).map(([v, t]) => (

@@ -151,6 +151,7 @@ export function Today({ openSettings, go }: { openSettings: () => void; go: (tab
     ['Soukromé', habits.filter((h) => h.mode === 'private')],
     [`${partner?.display_name ?? 'Parťák'} si plní`, habits.filter((h) => h.mode === 'solo' && h.owner_id !== me.id)],
   ];
+  const gaps = habits.filter((h) => participates(h, me.id) && ['missed', 'partial'].includes(dayState(ix, h, me.id, addDays(today, -1))) && !h.weekly_target).length;
   const challenges = snap.challenges.filter((c) => {
     const p = challengeProgress(ix, c, [me.id]);
     return p.phase === 'active' || (p.phase === 'finished' && c.end_day! >= addDays(today, -5));
@@ -168,6 +169,10 @@ export function Today({ openSettings, go }: { openSettings: () => void; go: (tab
           <span className="flex-1"><b className="block">Pozvi parťáka</b><span className="text-sm">Kód dvojice: <b className="tracking-wider">{snap.pair?.invite_code}</b></span></span><ChevronRight size={20} />
         </button>
       )}
+      {day === today && gaps > 0 && (
+        <button type="button" onClick={() => setDay(addDays(today, -1))} className="mb-3 flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-4 py-2 text-left text-[15px]">
+          <span className="flex-1">Včera bez splnění: <b>{gaps} {plural(gaps, 'návyk', 'návyky', 'návyků')}</b></span><span className="font-semibold text-me">Doplnit</span></button>)}
+      {day !== today && <Button tone="soft" className="mb-4 w-full" onClick={() => setDay(null)}>Zpět na dnešek</Button>}
       {freezes.map((f) => (
         <p key={f.id} className="mb-3 flex items-center gap-3 rounded-2xl bg-ice-soft px-4 py-3 text-[15px]"><Snowflake size={20} className="shrink-0 text-ice" />
           <span><b>{f.user_id === me.id ? 'Máš freeze' : `${partner?.display_name} má freeze`}</b> ({REASONS[f.reason].toLowerCase()}, {freezeSpan(f, fmtShort)}){f.habit_id && ` pro ${habits.find((h) => h.id === f.habit_id)?.title ?? 'jeden návyk'}`}</span></p>
