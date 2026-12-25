@@ -53,6 +53,25 @@ describe('dvojice a návyky', () => {
   });
 });
 
+describe('komentáře ke dni', () => {
+  const say = (u: typeof a, o: object) => u.c.from('day_comments').insert({ day: day(0), body: 'Dneska ne', ...o }).select().single();
+  const seen = async (u: typeof a, habit_id: string) => ok(await u.c.from('day_comments').select().eq('habit_id', habit_id))!.length;
+  test('píšou oba, maže autor, cizinec nic', async () => {
+    const mine = ok(await say(a, { habit_id: shared, day: day(-1) })) as { id: string }; ok(await say(b, { habit_id: shared })); ok(await say(b, { habit_id: solo }));
+    denied(await say(x, { habit_id: shared })); denied(await say(a, { habit_id: shared, body: '  ' })); denied(await say(a, {})); denied(await say(a, { habit_id: shared, day: day(5) }));
+    denied(await a.c.from('day_comments').insert({ habit_id: shared, user_id: b.id, day: day(0), body: 'za něj' }));
+    expect([await seen(a, shared), await seen(b, shared), await seen(x, shared)]).toEqual([2, 2, 0]);
+    await b.c.from('day_comments').delete().eq('id', mine.id); expect(await seen(a, shared)).toBe(2);
+    ok(await a.c.from('day_comments').delete().eq('id', mine.id)); expect(await seen(a, shared)).toBe(1);
+  });
+  test('u soukromého návyku je parťák nevidí ani nenapíše', async () => {
+    const id = (ok(await a.c.from('habits').insert({ title: 'Tajné', mode: 'private', kind: 'binary' }).select().single()) as { id: string }).id;
+    ok(await say(a, { habit_id: id })); denied(await say(b, { habit_id: id }));
+    expect([await seen(a, id), await seen(b, id)]).toEqual([1, 0]);
+    ok(await a.c.from('habits').update({ archived_at: new Date().toISOString() }).eq('id', id));
+  });
+});
+
 describe('soukromé návyky', () => {
   test('parťák nevidí návyk, záznam ani jeho freeze, ani přes realtime', async () => {
     const seen: string[] = [];

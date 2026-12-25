@@ -23,6 +23,8 @@ export interface Challenge {
   target: number | null; end_day: Day | null;
   unit: string; start_day: Day;
 }
+/** Vyplněné je právě jedno z habit_id a challenge_id. */
+export interface DayComment { id: string; user_id: string; habit_id: string | null; challenge_id: string | null; day: Day; body: string; created_at: string }
 export interface ChallengeLog { challenge_id: string; user_id: string; day: Day; value: number }
 
 /** Karta v chatu nese otisk textu, takže zůstane čitelná i po přejmenování nebo archivaci. */
@@ -39,7 +41,7 @@ export interface Message {
 
 export interface Tables {
   habits: Habit; habit_logs: HabitLog; day_checkins: Checkin; freezes: Freeze;
-  challenges: Challenge; challenge_logs: ChallengeLog;
+  challenges: Challenge; challenge_logs: ChallengeLog; day_comments: DayComment;
 }
 export type TableName = keyof Tables;
 export type Data = { [K in TableName]: Tables[K][] };

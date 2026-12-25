@@ -57,7 +57,7 @@ export interface Backend {
 
 export const KEYS: Record<TableName, string[]> = {
   habits: ['id'], habit_logs: ['habit_id', 'user_id', 'day'], day_checkins: ['user_id', 'day'], freezes: ['id'],
-  challenges: ['id'], challenge_logs: ['challenge_id', 'user_id', 'day'],
+  challenges: ['id'], challenge_logs: ['challenge_id', 'user_id', 'day'], day_comments: ['id'],
 };
 const same = (table: TableName, a: Row, b: Row) => KEYS[table].every((k) => a[k] === b[k]);
 

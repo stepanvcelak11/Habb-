@@ -1,7 +1,7 @@
 'use client';
-import { BellRing, Check, ChevronRight, Lock, Plus, Settings, Snowflake } from 'lucide-react';
+import { BellRing, Check, ChevronRight, Lock, MessageCircle, Plus, Settings, Snowflake } from 'lucide-react';
 import { useState } from 'react';
-import { buzz, freezeSpan, logHabit, REASONS, setEnergy, targetText } from '@/lib/actions';
+import { buzz, freezeSpan, logHabit, REASONS, setEnergy, targetText, unseenComments } from '@/lib/actions';
 import { addDays, fmtLong, fmtShort, monday, range, WEEKDAYS, weekday } from '@/lib/dates';
 import { num, plural } from '@/lib/format';
 import { challengeProgress, dayScore, dayState, type Index, isDone, participates, streaks, timeline, weekState } from '@/lib/metrics';
@@ -11,6 +11,7 @@ import type { Challenge, Day, Habit } from '@/lib/types';
 import { ChallengeCard, ChallengeSheet } from './Challenges';
 import { FreezeSheet } from './Freeze';
 import { HabitForm } from './HabitForm';
+import { CommentCount } from './Comments';
 import { HabitSheet } from './HabitSheet';
 import { useData } from './hooks';
 import { HabitIcon } from './icons';
@@ -96,7 +97,7 @@ function HabitRow({ h, day, onOpen }: { h: Habit; day: Day; onOpen: () => void }
           <span className={cx('grid size-11 shrink-0 place-items-center rounded-xl', state === 'frozen' ? 'hatch text-ink' : mine ? 'bg-me-soft text-me' : 'bg-partner-soft text-partner')}><HabitIcon name={h.icon} /></span>
           <span className="min-w-0">
             <span className="block font-semibold [overflow-wrap:anywhere]">{h.title}</span>
-            <span className="block text-sm text-muted">{[status, weekText, runText].filter(Boolean).join(' · ')}</span>
+            <span className="block text-sm text-muted">{[status, weekText, runText].filter(Boolean).join(' · ')} <CommentCount goal={{ habit_id: h.id }} day={day} /></span>
           </span>
         </button>
         {theirState && partner && (
@@ -140,8 +141,8 @@ export function Today({ openSettings, go }: { openSettings: () => void; go: (tab
   const { snap, ix, today, habits, shared, me, partner } = useData();
   const [picked, setDay] = useState<Day | null>(null);          // null = drž se dneška i po půlnoci
   const day = picked && picked >= addDays(today, -6) && picked < today ? picked : today;
-  const [open, setOpen] = useState<Habit | null>(null);
-  const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [open, setOpen] = useState<{ h: Habit; day: Day } | null>(null);
+  const [challenge, setChallenge] = useState<{ c: Challenge; day: Day } | null>(null);
   const [sheet, setSheet] = useState<'freeze' | 'new' | null>(null);
   const energy = snap.day_checkins.find((c) => c.user_id === me.id && c.day === day)?.energy ?? null;
   const freezes = snap.freezes.filter((f) => f.start_day <= day && day <= f.end_day);
@@ -151,6 +152,11 @@ export function Today({ openSettings, go }: { openSettings: () => void; go: (tab
     ['Soukromé', habits.filter((h) => h.mode === 'private')],
     [`${partner?.display_name ?? 'Parťák'} si plní`, habits.filter((h) => h.mode === 'solo' && h.owner_id !== me.id)],
   ];
+  // Nepřečtené komentáře parťáka: nejnovější za každý cíl a den, nejvýš tři.
+  const news = unseenComments(snap.day_comments).sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .filter((n, i, all) => all.findIndex((x) => x.habit_id === n.habit_id && x.challenge_id === n.challenge_id && x.day === n.day) === i)
+    .map((n) => ({ n, h: habits.find((x) => x.id === n.habit_id), c: snap.challenges.find((x) => x.id === n.challenge_id) }))
+    .filter((x) => x.h || x.c).slice(0, 3);
   const gaps = habits.filter((h) => participates(h, me.id) && ['missed', 'partial'].includes(dayState(ix, h, me.id, addDays(today, -1))) && !h.weekly_target).length;
   const challenges = snap.challenges.filter((c) => {
     const p = challengeProgress(ix, c, [me.id]);
@@ -169,6 +175,9 @@ export function Today({ openSettings, go }: { openSettings: () => void; go: (tab
           <span className="flex-1"><b className="block">Pozvi parťáka</b><span className="text-sm">Kód dvojice: <b className="tracking-wider">{snap.pair?.invite_code}</b></span></span><ChevronRight size={20} />
         </button>
       )}
+      {news.map(({ n, h, c }) => (
+        <button key={n.id} type="button" onClick={() => (h ? setOpen({ h, day: n.day }) : setChallenge({ c: c!, day: n.day }))} className="mb-3 flex min-h-12 w-full items-center gap-3 rounded-2xl bg-partner-soft px-4 py-2 text-left text-[15px]">
+          <MessageCircle size={20} className="shrink-0 text-partner" /><span className="min-w-0 flex-1"><b className="block truncate">{partner?.display_name}: {(h ?? c)!.title}{n.day !== today && `, ${n.day === addDays(today, -1) ? 'včera' : fmtShort(n.day)}`}</b><span className="block truncate text-sm">{n.body}</span></span><ChevronRight size={20} className="shrink-0" /></button>))}
       {day === today && gaps > 0 && (
         <button type="button" onClick={() => setDay(addDays(today, -1))} className="mb-3 flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-4 py-2 text-left text-[15px]">
           <span className="flex-1">Včera bez splnění: <b>{gaps} {plural(gaps, 'návyk', 'návyky', 'návyků')}</b></span><span className="font-semibold text-me">Doplnit</span></button>)}
@@ -188,15 +197,15 @@ export function Today({ openSettings, go }: { openSettings: () => void; go: (tab
       )}
       {groups.map(([name, list]) => list.length > 0 && (
         <section key={name} className="mb-6"><h2 className="mb-1 flex items-center gap-2 text-lg font-bold">{name}{name === 'Soukromé' && <span className="flex items-center gap-1 text-sm font-normal text-muted"><Lock size={14} />vidíš jen ty</span>}</h2>
-          <ul>{list.map((h) => <HabitRow key={h.id + day} h={h} day={day} onOpen={() => setOpen(h)} />)}</ul></section>
+          <ul>{list.map((h) => <HabitRow key={h.id + day} h={h} day={day} onOpen={() => setOpen({ h, day })} />)}</ul></section>
       ))}
       {challenges.length > 0 && (
         <section><div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-bold">Výzvy</h2>
           <button type="button" className="min-h-11 text-sm font-semibold text-muted" onClick={() => go('vyzvy')}>Všechny</button></div>
-          <div className="grid gap-3">{challenges.map((c) => <ChallengeCard key={c.id} c={c} day={day} onOpen={() => setChallenge(c)} />)}</div></section>
+          <div className="grid gap-3">{challenges.map((c) => <ChallengeCard key={c.id} c={c} day={day} onOpen={() => setChallenge({ c, day })} />)}</div></section>
       )}
-      {open && <HabitSheet h={open} day={day} onClose={() => setOpen(null)} />}
-      {challenge && <ChallengeSheet c={challenge} onClose={() => setChallenge(null)} />}
+      {open && <HabitSheet h={open.h} day={open.day} onClose={() => setOpen(null)} />}
+      {challenge && <ChallengeSheet c={challenge.c} day={challenge.day} onClose={() => setChallenge(null)} />}
       {sheet === 'freeze' && <FreezeSheet day={day} onClose={() => setSheet(null)} />}
       {sheet === 'new' && <HabitForm onClose={() => setSheet(null)} />}
     </Page>

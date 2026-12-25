@@ -151,7 +151,7 @@ export function start(): () => void {
     if (!backend.demo) {
       queue = disk.get<Op[]>(`habb:queue:${userId}`) ?? [];
       const c = disk.get<{ server: Snapshot; messages: Message[] }>(`habb:cache:${userId}`);
-      if (c?.server) { server = c.server; set({ phase: 'ready', chat: { ...emptyChat, messages: c.messages } }); render(); }
+      if (c?.server) { server = { ...c.server, day_comments: c.server.day_comments ?? [] }; set({ phase: 'ready', chat: { ...emptyChat, messages: c.messages } }); render(); }
     }
     if (recovery) set({ phase: 'recovery' });
     void refresh();

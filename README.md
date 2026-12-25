@@ -82,6 +82,7 @@ Obrazovka = poslední známý stav serveru + fronta neodeslaných změn. Zápis 
 | `habit_logs` | hodnota za den, náročnost 1–5 a **cíl platný v den záznamu** |
 | `day_checkins` | energie dne 1–5 |
 | `freezes` | období, důvod, volitelně jen jeden návyk, příznak „zadáno zpětně“ |
+| `day_comments` | komentáře k návyku nebo výzvě za konkrétní den |
 | `challenges`, `challenge_logs` | výzvy: dny nebo součet, každý svůj cíl nebo společný; `target` a `end_day` null = navždy |
 | `messages`, `message_media`, `message_reactions` | chat, přílohy, reakce |
 | `push_subscriptions` | zařízení pro notifikace |

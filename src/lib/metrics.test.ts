@@ -12,7 +12,7 @@ const freeze = (start: number, end: number, o: Partial<Freeze> = {}): Freeze => 
   id: 'f', user_id: 'a', habit_id: null, start_day: addDays(T, start), end_day: addDays(T, end), reason: 'sick', note: '', backdated: false, ...o });
 const ix = (done: number[], o: Partial<Data> = {}, user = 'a') => m.buildIndex({
   habits: [], habit_logs: done.map((n) => ({ habit_id: 'h', user_id: user, day: addDays(T, n), value: 1, target: 1, effort: null })),
-  day_checkins: [], freezes: [], challenges: [], challenge_logs: [], ...o }, T);
+  day_checkins: [], freezes: [], challenges: [], challenge_logs: [], day_comments: [], ...o }, T);
 
 test('dny a letní čas', () => {
   expect(range('2026-03-28', '2026-03-31')).toHaveLength(4);

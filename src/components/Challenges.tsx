@@ -7,6 +7,7 @@ import { days, num } from '@/lib/format';
 import { challengeProgress } from '@/lib/metrics';
 import { toast } from '@/lib/store';
 import type { Challenge, Day } from '@/lib/types';
+import { CommentCount, Comments } from './Comments';
 import { useData } from './hooks';
 import { HabitIcon } from './icons';
 import { Bar, Button, ConfirmButton, cx, DayPicker, Field, IconPicker, NumberInput, Segmented, Sheet } from './ui';
@@ -61,7 +62,7 @@ export function ChallengeCard({ c, day, onOpen }: { c: Challenge; day: Day; onOp
       <button type="button" onClick={onOpen} className="mb-3 flex w-full items-center gap-3 text-left">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-field text-on-field"><HabitIcon name={c.icon} /></span>
         <span className="min-w-0 flex-1"><b className="block [overflow-wrap:anywhere]">{c.title}</b>
-          <span className="text-sm text-muted">{p.phase === 'finished' ? (p.success ? 'Hotovo, otevři si shrnutí' : 'Skončilo, otevři si shrnutí') : p.phase === 'upcoming' ? `Začíná ${fmtShort(c.start_day)}` : p.daysLeft === null ? 'Navždy' : p.daysLeft === 1 ? 'Poslední den' : `Zbývá ${days(p.daysLeft)}`}</span></span>
+          <span className="text-sm text-muted">{p.phase === 'finished' ? (p.success ? 'Hotovo, otevři si shrnutí' : 'Skončilo, otevři si shrnutí') : p.phase === 'upcoming' ? `Začíná ${fmtShort(c.start_day)}` : p.daysLeft === null ? 'Navždy' : p.daysLeft === 1 ? 'Poslední den' : `Zbývá ${days(p.daysLeft)}`} <CommentCount goal={{ challenge_id: c.id }} day={day} /></span></span>
       </button>
       <Bars c={c} p={p} />
       <LogChallenge c={c} day={day} />
@@ -69,12 +70,13 @@ export function ChallengeCard({ c, day, onOpen }: { c: Challenge; day: Day; onOp
   );
 }
 
-export function ChallengeSheet({ c, onClose }: { c: Challenge; onClose: () => void }) {
+export function ChallengeSheet({ c, day: opened, onClose }: { c: Challenge; day?: Day; onClose: () => void }) {
   const { me, partner, ix, today } = useData();
   const p = useProgress(c);
   const [edit, setEdit] = useState(false);
   const last = c.end_day !== null && c.end_day < today ? c.end_day : today;
-  const [day, setDay] = useState(last);
+  const [day, setDay] = useState(opened && opened >= c.start_day && opened < last ? opened : last);
+  const [note, setNote] = useState('');
   if (edit) return <ChallengeForm challenge={c} onClose={onClose} />;
   const forever = c.end_day === null;
   // U výzvy navždy stačí v kalendáři posledních pět týdnů.
@@ -95,7 +97,9 @@ export function ChallengeSheet({ c, onClose }: { c: Challenge; onClose: () => vo
           <p className="mt-1 text-on-field-muted">{c.kind === 'sum' ? `Dohromady ${num(p.total)} ${c.unit} za ${days(p.length)}.` : `Dohromady ${num(p.total)} splněných dní.`}
             {partner && p.together > 0 && ` Ve stejný den jste zabrali oba ${p.together}×.`}{c.kind === 'sum' && best && ` Nejsilnější den: ${fmtShort(best.d)} (${num(best.v)} ${c.unit}).`}</p></div>)}
       <Bars c={c} p={p} />
-      {p.phase !== 'upcoming' && last >= addDays(today, -2) && <div className="mt-4"><DayPicker day={day} today={today} from={c.start_day} to={last} onChange={setDay} /><LogChallenge key={day} c={c} day={day} /></div>}
+      {p.phase !== 'upcoming' && <div className="mt-4">
+        {(last >= addDays(today, -2) || opened) && <><DayPicker day={day} today={today} from={c.start_day} to={last} onChange={setDay} /><LogChallenge key={day} c={c} day={day} /></>}
+        <Comments goal={{ challenge_id: c.id }} day={day} text={note} onText={setNote} /></div>}
       {forever && p.phase === 'active' && <p className="mt-3 text-sm text-muted">Běží {days(p.elapsed)}.{c.kind === 'days' && ` Nejdelší série: ${p.people.map((x) => `${name(x.user)} ${num(x.streak.best)}`).join(', ')}.`}{partner && p.together > 0 && ` Ve stejný den oba ${p.together}×.`}</p>}
       {!forever && p.phase === 'active' && <p className="mt-3 text-sm text-muted">Uplynulo {p.elapsed} z {days(p.length)}. {ratio >= 1 ? 'Cíl je splněný.' : ratio >= pace ? 'Tempo stačí na splnění.' : `Na plán chybí ${num(Math.ceil((pace - ratio) * (c.scope === 'joint' ? p.jointTarget : p.people[0].target) * 10) / 10)} ${unitOf(c)}.`}</p>}
       {p.people.map((x, i) => (

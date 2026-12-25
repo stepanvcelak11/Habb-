@@ -24,6 +24,10 @@ export function demoBackend(): Backend {
       habit('piano', 'Hrát na klavír', 'music', { mode: 'solo', owner_id: PA, kind: 'duration', target: 15, unit: 'min', start_day: addDays(T, -60) }),
     ],
     habit_logs: [], day_checkins: [], challenge_logs: [],
+    day_comments: [
+      { id: 'c1', user_id: PA, habit_id: 'read', challenge_id: null, day: addDays(T, -1), body: 'Jen deset minut, pak jsem u toho usnul.', created_at: new Date(Date.now() - 9 * 3600_000).toISOString() },
+      { id: 'c2', user_id: ME, habit_id: 'water', challenge_id: null, day: T, body: 'Láhev zůstala doma, doženu to večer.', created_at: new Date(Date.now() - 2 * 3600_000).toISOString() },
+    ],
     freezes: [
       { id: 'f1', user_id: ME, habit_id: null, start_day: addDays(T, -19), end_day: addDays(T, -16), reason: 'sick', note: 'Chřipka', backdated: true },
       { id: 'f2', user_id: PA, habit_id: null, start_day: addDays(T, -47), end_day: addDays(T, -41), reason: 'travel', note: 'Hory', backdated: false },

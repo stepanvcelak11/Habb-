@@ -68,12 +68,12 @@ export function supabaseBackend(url: string, key: string, pushKey: string | null
 
     async load() {
       const since = addDays(today(), -400);
-      const [profiles, pairs, members, habits, habit_logs, day_checkins, freezes, challenges, challenge_logs] = await Promise.all([
+      const [profiles, pairs, members, habits, habit_logs, day_checkins, freezes, challenges, challenge_logs, day_comments] = await Promise.all([
         sb.from('profiles').select('id, display_name, timezone').then(unwrap) as PromiseLike<Profile[]>,
         sb.from('pairs').select('id, invite_code, freeze_backdate_days').then(unwrap) as PromiseLike<Pair[]>,
         sb.from('pair_members').select('user_id, last_read_seq').then(unwrap) as PromiseLike<{ user_id: string; last_read_seq: number }[]>,
         all<never>('habits'), all<never>('habit_logs', since), all<never>('day_checkins', since), all<never>('freezes'),
-        all<never>('challenges'), all<never>('challenge_logs'),
+        all<never>('challenges'), all<never>('challenge_logs'), all<never>('day_comments', since),
       ]);
       const me = profiles.find((p) => p.id === userId);
       if (!me) throw new RetryLater('profile');
@@ -83,7 +83,7 @@ export function supabaseBackend(url: string, key: string, pushKey: string | null
       return {
         me, partner: profiles.find((p) => p.id !== userId) ?? null, pair: pairs[0] ?? null,
         partnerReadSeq: read(false), myReadSeq: read(true), unread: unread.count ?? 0,
-        habits, habit_logs, day_checkins, freezes, challenges, challenge_logs,
+        habits, habit_logs, day_checkins, freezes, challenges, challenge_logs, day_comments,
       };
     },
 

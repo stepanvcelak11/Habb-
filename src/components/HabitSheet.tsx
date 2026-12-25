@@ -1,12 +1,13 @@
 'use client';
 import { Minus, Plus, Share2 } from 'lucide-react';
 import { useState } from 'react';
-import { logHabit, share, targetText } from '@/lib/actions';
+import { addComment, logHabit, share, targetText } from '@/lib/actions';
 import { addDays, fmtLong, range, WEEKDAYS, weekday, fmtShort, monday } from '@/lib/dates';
 import { num, pct } from '@/lib/format';
 import { averageEffort, dayState, isDone, participates, streaks, success, timeline } from '@/lib/metrics';
 import { toast } from '@/lib/store';
 import type { Day, Habit } from '@/lib/types';
+import { Comments } from './Comments';
 import { useData } from './hooks';
 import { HabitIcon } from './icons';
 import { Button, cx, DayPicker, NumberInput, Scale, Sheet } from './ui';
@@ -19,15 +20,16 @@ export function HabitSheet({ h, day: opened, onClose }: { h: Habit; day: Day; on
   const log = ix.log(h.id, who, day), target = log?.target ?? h.target;
   const [value, setValue] = useState<number | null>(log?.value ?? 0);
   const [effort, setEffort] = useState<number | null>(log?.effort ?? null);
+  const [note, setNote] = useState('');
   const steps = h.kind === 'duration' ? [5, 10, 15] : [1, 5, 10];
   const people = h.mode === 'together' && partner ? [me, partner] : [who === me.id ? me : partner!];
   const pick = (d: Day) => { const l = ix.log(h.id, who, d); setDay(d); setValue(l?.value ?? 0); setEffort(l?.effort ?? null); };
-  const save = () => { if (value !== null) { logHabit(h, day, value, effort); onClose(); } };
+  const save = () => { if (value !== null) { logHabit(h, day, value, effort); if (note.trim()) addComment({ habit_id: h.id }, day, note); onClose(); } };
   return (
     <Sheet title={h.title} onClose={onClose} footer={mine && <Button onClick={save} disabled={value === null}>Uložit</Button>}>
       <p className="text-muted">{h.mode === 'private' && 'Soukromý · '}{targetText(h)} · {day === today ? 'dnes' : fmtLong(day)}</p>
+      <div className="mt-4"><DayPicker day={day} today={today} onChange={pick} /></div>
       {mine && <>
-        <div className="mt-4"><DayPicker day={day} today={today} onChange={pick} /></div>
         {h.kind === 'binary' ? (
           <div className="mt-4 grid grid-cols-2 gap-2">
             {([[1, 'Splněno'], [0, 'Nesplněno']] as const).map(([v, t]) => (
@@ -47,6 +49,7 @@ export function HabitSheet({ h, day: opened, onClose }: { h: Habit; day: Day; on
         <p className="mt-5 mb-1 text-[15px] font-semibold">Jak to šlo? <span className="font-normal text-muted">Nepovinné</span></p>
         <Scale label="Náročnost" low="snadné" high="dřina" value={effort} onChange={setEffort} />
       </>}
+      <Comments goal={{ habit_id: h.id }} day={day} text={note} onText={setNote} secret={h.mode === 'private'} />
 
       <h3 className="mt-6 mb-2 font-bold">Poslední čtyři týdny</h3>
       <div className={cx('grid gap-5', people.length > 1 && 'grid-cols-2')}>

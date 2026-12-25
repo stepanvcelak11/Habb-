@@ -2,7 +2,8 @@ import { addDays, today } from './dates';
 import { days, num } from './format';
 import type { ChallengeProgress } from './metrics';
 import { dispatch, getState, send } from './store';
-import type { Card, Challenge, Day, Freeze, FreezeReason, Habit } from './types';
+import { store as disk } from './storage';
+import type { Card, Challenge, Day, DayComment, Freeze, FreezeReason, Habit } from './types';
 
 const me = () => getState().snap!.me.id;
 const put = <T extends object>(o: T) => o as unknown as Record<string, unknown>;
@@ -80,3 +81,20 @@ export const challengeDetail = (c: Challenge, p: ChallengeProgress, name: (user:
   return c.scope === 'joint' ? `${num(p.total)} z ${num(p.jointTarget)} ${unit}` : p.people.map((x) => `${name(x.user)} ${num(x.value)}/${num(x.target)}`).join(', ');
 };
 export const share = (card: Card, body = '') => send({ kind: 'card', card, body });
+
+export function addComment(goal: { habit_id: string } | { challenge_id: string }, day: Day, text: string) {
+  const row = { id: uuid(), habit_id: null, challenge_id: null, ...goal, day, body: text.trim() };
+  dispatch({ t: 'insert', table: 'day_comments', row, local: { ...row, user_id: me(), created_at: new Date().toISOString() } });
+}
+export const deleteComment = (c: DayComment) => dispatch({ t: 'delete', table: 'day_comments', key: { id: c.id } });
+
+// Co už jsem četl, stačí vědět na tomhle zařízení. Upozorňuje se jen na poslední tři dny.
+const seenKey = () => `habb:seen-comments:${me()}`;
+export function markCommentsSeen(ids: string[]) {
+  const seen = disk.get<string[]>(seenKey()) ?? [], fresh = ids.filter((i) => !seen.includes(i));
+  if (fresh.length) disk.set(seenKey(), [...seen, ...fresh].slice(-300));
+}
+export function unseenComments(all: DayComment[]) {
+  const seen = disk.get<string[]>(seenKey()) ?? [], since = Date.now() - 3 * 86400_000;
+  return all.filter((c) => c.user_id !== me() && Date.parse(c.created_at) > since && !seen.includes(c.id));
+}
