@@ -1,5 +1,5 @@
 import { addDays, diffDays, monday, range, today as localToday, weekday } from './dates';
-import type { Challenge, Data, Day, Habit, HabitLog } from './types';
+import type { Challenge, Data, Day, DayComment, Habit, HabitLog } from './types';
 
 /**
  * done / partial / missed – hodnocený den
@@ -227,3 +227,41 @@ export function challengeProgress(ix: Index, c: Challenge, users: string[]) {
   };
 }
 export type ChallengeProgress = ReturnType<typeof challengeProgress>;
+
+// ───────────── Důvody nesplnění ─────────────
+
+export type Goal = { habit_id: string } | { challenge_id: string };
+export interface Miss { day: Day; week?: boolean; habit?: Habit; challenge?: Challenge }
+export const missGoal = (m: Miss): Goal => (m.habit ? { habit_id: m.habit.id } : { challenge_id: m.challenge!.id });
+export const isAbout = (c: DayComment, g: Goal) => ('habit_id' in g ? c.habit_id === g.habit_id : c.challenge_id === g.challenge_id);
+export const covers = (c: DayComment, d: Day) => c.day <= d && d <= (c.until ?? c.day);
+/** Důvod platný aspoň v jednom dni rozsahu. */
+export const reasonFor = (data: Data, user: string, g: Goal, from: Day, to: Day = from) =>
+  data.day_comments.find((c) => c.until && c.user_id === user && isAbout(c, g) && c.day <= to && c.until >= from);
+
+/** Co uživatel ten den nesplnil a nenapsal proč. U dneška to, co ještě zbývá. Týdenní cíl se řeší až v neděli. */
+export function missesOn(ix: Index, user: string, d: Day): Miss[] {
+  const out: Miss[] = [], bad: State[] = d === ix.today ? ['open'] : ['missed', 'partial'];
+  for (const habit of ix.data.habits) {
+    if (habit.archived_at || !participates(habit, user)) continue;
+    const g = { habit_id: habit.id };
+    if (habit.weekly_target) {
+      if (weekday(d) === 6 && d < ix.today && bad.includes(weekState(ix, habit, user, monday(d)).state) && !reasonFor(ix.data, user, g, monday(d), d)) out.push({ day: d, week: true, habit });
+    } else if (bad.includes(dayState(ix, habit, user, d)) && !reasonFor(ix.data, user, g, d)) out.push({ day: d, habit });
+  }
+  for (const challenge of ix.data.challenges) {
+    // Jen výzvy, kde se počítá každý den; jinak je volno v pořádku.
+    const daily = challenge.kind === 'days' && challenge.scope === 'each'
+      && (challenge.end_day === null || challenge.target! > diffDays(challenge.start_day, challenge.end_day));
+    if (!daily || d < challenge.start_day || (challenge.end_day && d > challenge.end_day) || ix.frozen(user, null, d)) continue;
+    if (ix.data.challenge_logs.some((l) => l.challenge_id === challenge.id && l.user_id === user && l.day === d && l.value > 0)) continue;
+    if (!reasonFor(ix.data, user, { challenge_id: challenge.id }, d)) out.push({ day: d, challenge });
+  }
+  return out;
+}
+/** Na starší dny, než kdy důvody přibyly, se appka neptá. */
+export const REASONS_SINCE = '2026-12-30';
+export const misses = (ix: Index, user: string, since: Day = REASONS_SINCE): Miss[] => {
+  const week = addDays(ix.today, -6);
+  return range(since > week ? since : week, addDays(ix.today, -1)).flatMap((d) => missesOn(ix, user, d));
+};

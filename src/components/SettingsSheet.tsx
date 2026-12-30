@@ -5,6 +5,7 @@ import { errorText } from '@/lib/errors';
 import { disablePush, enablePush, isIOS, isStandalone, type PushState, pushState } from '@/lib/push';
 import { store } from '@/lib/storage';
 import { backend, refresh, signOut, toast, useApp } from '@/lib/store';
+import { Guide } from './Guide';
 import { useData } from './hooks';
 import { Button, ConfirmButton, Field, Segmented, Sheet } from './ui';
 
@@ -28,10 +29,12 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState(me.display_name);
   const [theme, setTheme] = useState<Theme>(store.get<Theme>('habb:theme') ?? 'system');
   const [push, setPush] = useState<PushState | null>(null);
+  const [guide, setGuide] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => { pushState().then(setPush, () => setPush('unavailable')); }, []);
   const attempt = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); } catch (e) { toast(errorText(e), true); } finally { setBusy(false); } };
   const link = `${location.origin}/?kod=${snap.pair?.invite_code}`;
+  if (guide) return <Guide onClose={() => setGuide(false)} />;
   const h3 = 'mt-7 mb-2 font-bold';
   return (
     <Sheet title="Nastavení" onClose={onClose}>
@@ -41,6 +44,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             const text = `Pojď se mnou do Habb. Kód dvojice: ${snap.pair!.invite_code}`;
             if (navigator.share) navigator.share({ text, url: link }).catch(() => {}); else navigator.clipboard.writeText(`${text} ${link}`).then(() => toast('Pozvánka je zkopírovaná.'), () => toast('Kopírování tu nefunguje.', true));
           }}>{'share' in navigator ? <Share size={19} /> : <Copy size={19} />}Poslat pozvánku</Button></div></section>)}
+      <Button tone="soft" className="mt-3 w-full" onClick={() => setGuide(true)}>Jak Habb funguje</Button>
       <Field label="Moje jméno"><span className="flex gap-2"><input className="field-input min-w-0 flex-1" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
         {name.trim() && name.trim() !== me.display_name && <Button disabled={busy} onClick={() => attempt(async () => { await backend.updateProfile({ display_name: name.trim() }); await refresh(); })}>Uložit</Button>}</span></Field>
 

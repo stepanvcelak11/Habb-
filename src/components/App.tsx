@@ -12,7 +12,7 @@ import { Stats } from './Stats';
 import { Today } from './Today';
 import { Button, cx } from './ui';
 
-const TABS = [['dnes', 'Dnes', Sun], ['chat', 'Chat', MessageCircle], ['statistiky', 'Statistiky', ChartNoAxesColumn], ['vyzvy', 'Výzvy', ListChecks]] as const;
+const TABS = [['dnes', 'Dnes', Sun], ['chat', 'Chat', MessageCircle], ['statistiky', 'Statistiky', ChartNoAxesColumn], ['vyzvy', 'Cíle', ListChecks]] as const;
 type Tab = (typeof TABS)[number][0];
 const fromUrl = (search: string): Tab => { const t = new URLSearchParams(search).get('tab'); return TABS.find((x) => x[0] === t)?.[0] ?? 'dnes'; };
 
@@ -49,7 +49,7 @@ export function App() {
   return (
     <div className="flex h-full flex-col md:flex-row-reverse">
       <main className="relative min-h-0 min-w-0 flex-1">
-        {tab === 'dnes' && <Today openSettings={() => setSettings(true)} go={go} />}
+        {tab === 'dnes' && <Today openSettings={() => setSettings(true)} />}
         {tab === 'chat' && <Chat />}
         {tab === 'statistiky' && <Stats />}
         {tab === 'vyzvy' && <Manage />}

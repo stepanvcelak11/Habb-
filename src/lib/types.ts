@@ -24,7 +24,8 @@ export interface Challenge {
   unit: string; start_day: Day;
 }
 /** Vyplněné je právě jedno z habit_id a challenge_id. */
-export interface DayComment { id: string; user_id: string; habit_id: string | null; challenge_id: string | null; day: Day; body: string; created_at: string }
+export interface DayComment { id: string; user_id: string; habit_id: string | null; challenge_id: string | null; day: Day; body: string; created_at: string;
+  /** Vyplněné = důvod nesplnění, který platí ode dne `day` až do tohoto dne. */ until?: Day | null }
 export interface ChallengeLog { challenge_id: string; user_id: string; day: Day; value: number }
 
 /** Karta v chatu nese otisk textu, takže zůstane čitelná i po přejmenování nebo archivaci. */

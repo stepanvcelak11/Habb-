@@ -114,3 +114,32 @@ describe('výzvy', () => {
     expect(p).toMatchObject({ total: 35.5, jointTarget: 50, together: 1, phase: 'active', daysLeft: 6, success: false });
   });
 });
+
+describe('důvody nesplnění', () => {
+  const why = (from: number, to: number, o = {}) => ({ id: 'r', user_id: 'a', habit_id: 'h', challenge_id: null, day: addDays(T, from), until: addDays(T, to), body: 'akce', created_at: '', ...o });
+  const days = (i: m.Index, since = -4) => m.misses(i, 'a', addDays(T, since)).map((x) => [x.day, !!x.week]);
+  const h = [habit()];
+  test('ptá se na nesplněné dny, důvod s platností pokryje i další', () => {
+    expect(days(ix([-3], { habits: h }))).toEqual([-4, -2, -1].map((n) => [addDays(T, n), false]));
+    expect(days(ix([-3], { habits: h, day_comments: [why(-4, -2)] }))).toEqual([[addDays(T, -1), false]]);
+    expect(days(ix([-3], { habits: h, day_comments: [why(-4, -1, { until: null }), why(-4, -1, { user_id: 'b' })] }))).toHaveLength(3); // komentář ani cizí důvod nestačí
+    expect(days(ix([-3], { habits: h, freezes: [freeze(-4, -1)] }))).toEqual([]);
+    expect(days(ix([], { habits: h }), -20)).toHaveLength(6);
+  });
+  test('dnešek jen na vyžádání, soukromý a sólo návyk druhého nikdy', () => {
+    expect(m.missesOn(ix([], { habits: h }), 'a', T)).toHaveLength(1);
+    expect(m.missesOn(ix([0], { habits: h }), 'a', T)).toHaveLength(0);
+    expect(days(ix([], { habits: [habit({ mode: 'solo', owner_id: 'b' }), habit({ archived_at: '2026-03-17T10:00:00Z' })] }))).toEqual([]);
+  });
+  test('týdenní cíl jednou za týden v neděli', () => {
+    const w = [habit({ weekly_target: 3, start_day: addDays(T, -30) })];
+    expect(days(ix([-5], { habits: w }))).toEqual([[addDays(T, -3), true]]);
+    expect(days(ix([-5, -6, -7], { habits: w }))).toEqual([]);
+    expect(days(ix([-5], { habits: w, day_comments: [why(-8, -6)] }))).toEqual([]);
+  });
+  test('výzva jen když se počítá každý den', () => {
+    const c = (o: Partial<Challenge>): Challenge => ({ id: 'c', created_by: 'b', title: '', icon: '', kind: 'days', scope: 'each', target: null, unit: '', start_day: addDays(T, -2), end_day: null, ...o });
+    const n = (o: Partial<Challenge>) => days(ix([], { challenges: [c(o)] })).length;
+    expect([n({}), n({ end_day: addDays(T, 7), target: 10 }), n({ end_day: addDays(T, 7), target: 8 }), n({ kind: 'sum' })]).toEqual([2, 2, 0, 0]);
+  });
+});

@@ -1,6 +1,6 @@
 import { addDays, today } from './dates';
 import { days, num } from './format';
-import type { ChallengeProgress } from './metrics';
+import type { ChallengeProgress, Goal } from './metrics';
 import { dispatch, getState, send } from './store';
 import { store as disk } from './storage';
 import type { Card, Challenge, Day, DayComment, Freeze, FreezeReason, Habit } from './types';
@@ -82,10 +82,12 @@ export const challengeDetail = (c: Challenge, p: ChallengeProgress, name: (user:
 };
 export const share = (card: Card, body = '') => send({ kind: 'card', card, body });
 
-export function addComment(goal: { habit_id: string } | { challenge_id: string }, day: Day, text: string) {
-  const row = { id: uuid(), habit_id: null, challenge_id: null, ...goal, day, body: text.trim() };
+export function addComment(goal: Goal, day: Day, text: string, until: Day | null = null) {
+  const row = { id: uuid(), habit_id: null, challenge_id: null, ...goal, day, body: text.trim(), until };
   dispatch({ t: 'insert', table: 'day_comments', row, local: { ...row, user_id: me(), created_at: new Date().toISOString() } });
 }
+/** Důvod nesplnění platí od `day` do `until` včetně. */
+export const addReason = (goal: Goal, day: Day, until: Day, text: string) => addComment(goal, day, text, until);
 export const deleteComment = (c: DayComment) => dispatch({ t: 'delete', table: 'day_comments', key: { id: c.id } });
 
 // Co už jsem četl, stačí vědět na tomhle zařízení. Upozorňuje se jen na poslední tři dny.

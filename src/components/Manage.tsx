@@ -12,7 +12,7 @@ import { Button, cx, Page, Segmented } from './ui';
 
 export function Manage() {
   const { snap, ix, today, habits, me, partner } = useData();
-  const [tab, setTab] = useState<'habits' | 'challenges'>('challenges');
+  const [tab, setTab] = useState<'habits' | 'challenges'>('habits');
   const [habit, setHabit] = useState<Habit | 'new' | null>(null);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [creating, setCreating] = useState(false);
@@ -25,8 +25,9 @@ export function Manage() {
     ['Soukromé, vidíš jen ty', habits.filter((h) => h.mode === 'private')],
     [`Jen ${partner?.display_name}`, habits.filter((h) => h.mode === 'solo' && h.owner_id !== me.id)]];
   return (
-    <Page title="Výzvy a návyky">
-      <Segmented label="Sekce" value={tab} onChange={setTab} options={[['challenges', 'Výzvy'], ['habits', 'Návyky']]} />
+    <Page title="Cíle">
+      <Segmented label="Sekce" value={tab} onChange={setTab} options={[['habits', 'Návyky'], ['challenges', 'Výzvy']]} />
+      <p className="mt-3 text-[15px] text-muted">{tab === 'habits' ? 'Co chcete dělat pravidelně, třeba každý den nebo třikrát týdně.' : 'Něco navíc: s termínem, na počet, nebo navždy.'}</p>
       {tab === 'habits' ? <>
         <Button className="my-4 w-full" onClick={() => setHabit('new')}><Plus size={20} />Přidat návyk</Button>
         {habitGroups.map(([name, list]) => list.length > 0 && <section key={name} className="mb-5"><h2 className="mb-1 text-lg font-bold">{name}</h2><ul>{list.map((h) => {

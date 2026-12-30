@@ -64,6 +64,12 @@ describe('komentáře ke dni', () => {
     await b.c.from('day_comments').delete().eq('id', mine.id); expect(await seen(a, shared)).toBe(2);
     ok(await a.c.from('day_comments').delete().eq('id', mine.id)); expect(await seen(a, shared)).toBe(1);
   });
+  test('důvod s platností', async () => {
+    const r = ok(await say(a, { habit_id: shared, until: day(3) })) as { id: string; until: string }; expect(r.until).toBe(day(3));
+    expect((ok(await b.c.from('day_comments').select().eq('id', r.id).single()) as { until: string }).until).toBe(day(3));
+    denied(await say(a, { habit_id: shared, until: day(-1) })); denied(await say(a, { habit_id: shared, until: day(90) }));
+    ok(await a.c.from('day_comments').delete().eq('id', r.id));
+  });
   test('u soukromého návyku je parťák nevidí ani nenapíše', async () => {
     const id = (ok(await a.c.from('habits').insert({ title: 'Tajné', mode: 'private', kind: 'binary' }).select().single()) as { id: string }).id;
     ok(await say(a, { habit_id: id })); denied(await say(b, { habit_id: id }));
