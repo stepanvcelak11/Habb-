@@ -25,6 +25,7 @@ export function demoBackend(): Backend {
     ],
     habit_logs: [], day_checkins: [], challenge_logs: [],
     day_comments: [
+      ...[['habit_id', 'water'], ['challenge_id', 'sugar']].map(([k, id], i) => ({ id: `c-${i}`, user_id: PA, habit_id: null, challenge_id: null, [k]: id, day: addDays(T, -1), until: addDays(T, 1), body: 'Jsme na chatě, vrátím se k tomu po víkendu', created_at: new Date(Date.now() - 3 * 3600_000).toISOString() })),
       { id: 'c0', user_id: PA, habit_id: 'gym', challenge_id: null, day: T, until: addDays(T, 2), body: 'Bolí mě koleno, dávám pauzu', created_at: new Date(Date.now() - 4 * 3600_000).toISOString() },
       { id: 'c1', user_id: PA, habit_id: 'read', challenge_id: null, day: addDays(T, -1), body: 'Jen deset minut, pak jsem u toho usnul.', created_at: new Date(Date.now() - 9 * 3600_000).toISOString() },
       { id: 'c2', user_id: ME, habit_id: 'water', challenge_id: null, day: T, body: 'Láhev zůstala doma, doženu to večer.', created_at: new Date(Date.now() - 2 * 3600_000).toISOString() },

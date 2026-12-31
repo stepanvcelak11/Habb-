@@ -10,6 +10,7 @@ import type { Challenge, Day } from '@/lib/types';
 import { CommentCount, Comments } from './Comments';
 import { useData } from './hooks';
 import { HabitIcon } from './icons';
+import { Why } from './Reasons';
 import { Bar, Button, ConfirmButton, cx, DayPicker, Field, IconPicker, NumberInput, Segmented, Sheet } from './ui';
 
 function useProgress(c: Challenge) {
@@ -65,6 +66,7 @@ export function ChallengeCard({ c, day, onOpen }: { c: Challenge; day: Day; onOp
           <span className="text-sm text-muted">{p.phase === 'finished' ? (p.success ? 'Hotovo, otevři si shrnutí' : 'Skončilo, otevři si shrnutí') : p.phase === 'upcoming' ? `Začíná ${fmtShort(c.start_day)}` : p.daysLeft === null ? 'Navždy' : p.daysLeft === 1 ? 'Poslední den' : `Zbývá ${days(p.daysLeft)}`} <CommentCount goal={{ challenge_id: c.id }} day={day} /></span></span>
       </button>
       <Bars c={c} p={p} />
+      <div className="mt-3 empty:hidden"><Why goal={{ challenge_id: c.id }} day={day} done={(u) => p.people.some((x) => x.user === u && x.days.has(day))} /></div>
       <LogChallenge c={c} day={day} />
     </article>
   );

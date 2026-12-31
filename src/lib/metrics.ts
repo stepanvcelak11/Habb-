@@ -1,5 +1,5 @@
 import { addDays, diffDays, monday, range, today as localToday, weekday } from './dates';
-import type { Challenge, Data, Day, DayComment, Habit, HabitLog } from './types';
+import type { Challenge, Data, Day, DayComment, Freeze, Habit, HabitLog } from './types';
 
 /**
  * done / partial / missed – hodnocený den
@@ -265,3 +265,25 @@ export const misses = (ix: Index, user: string, since: Day = REASONS_SINCE): Mis
   const week = addDays(ix.today, -6);
   return range(since > week ? since : week, addDays(ix.today, -1)).flatMap((d) => missesOn(ix, user, d));
 };
+
+export interface ReasonGroup { key: string; user: string; from: Day; until: Day; body: string; freeze: boolean; ids: string[]; goals: { habit?: Habit; challenge?: Challenge }[] }
+/** Důvody po skupinách: stejný text na stejné dny u víc cílů je jeden záznam. Freeze je taky důvod. Nejnovější první. */
+export function reasonGroups(data: Data, freezeText: (f: Freeze) => string): ReasonGroup[] {
+  const out = new Map<string, ReasonGroup>();
+  const add = (user: string, from: Day, until: Day, body: string, freeze: boolean, id: string, goal: ReasonGroup['goals'][0] | null) => {
+    const key = [user, from, until, freeze, body].join('|');
+    const g = out.get(key) ?? { key, user, from, until, body, freeze, ids: [], goals: [] };
+    g.ids.push(id); if (goal) g.goals.push(goal);
+    out.set(key, g);
+  };
+  for (const c of data.day_comments) {
+    if (!c.until) continue;
+    const habit = data.habits.find((h) => h.id === c.habit_id), challenge = data.challenges.find((x) => x.id === c.challenge_id);
+    if (!habit && !challenge) continue;
+    // Jednodenní důvod ztratí smysl, když se cíl nakonec splnil.
+    if (habit && c.until === c.day && data.habit_logs.some((l) => l.habit_id === habit.id && l.user_id === c.user_id && l.day === c.day && isDone(l))) continue;
+    add(c.user_id, c.day, c.until, c.body, false, c.id, { habit, challenge });
+  }
+  for (const f of data.freezes) add(f.user_id, f.start_day, f.end_day, freezeText(f), true, f.id, f.habit_id ? { habit: data.habits.find((h) => h.id === f.habit_id) } : null);
+  return [...out.values()].sort((a, b) => b.from.localeCompare(a.from) || b.until.localeCompare(a.until));
+}

@@ -142,4 +142,9 @@ describe('důvody nesplnění', () => {
     const n = (o: Partial<Challenge>) => days(ix([], { challenges: [c(o)] })).length;
     expect([n({}), n({ end_day: addDays(T, 7), target: 10 }), n({ end_day: addDays(T, 7), target: 8 }), n({ kind: 'sum' })]).toEqual([2, 2, 0, 0]);
   });
+  test('stejný důvod u víc cílů je jedna skupina, splněný den vypadne', () => {
+    const data = ix([-1], { habits: [habit(), habit({ id: 'g' })], freezes: [freeze(-3, -2)],
+      day_comments: [why(-1, -1), why(-1, 1, { id: 's' }), why(-1, 1, { id: 't', habit_id: 'g' }), why(-1, 1, { id: 'u', until: null })] }).data;
+    expect(m.reasonGroups(data, () => 'nemoc').map((g) => [g.body, g.freeze, g.ids])).toEqual([['akce', false, ['s', 't']], ['nemoc', true, ['f']]]);
+  });
 });

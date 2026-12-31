@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { buzz, freezeSpan, logHabit, markCommentsSeen, REASONS, setEnergy, targetText, unseenComments } from '@/lib/actions';
 import { addDays, fmtLong, fmtShort, monday, range, WEEKDAYS, weekday } from '@/lib/dates';
 import { num, plural } from '@/lib/format';
-import { challengeProgress, dayScore, dayState, type Index, isDone, misses, missesOn, participates, reasonFor, streaks, timeline, weekState } from '@/lib/metrics';
+import { challengeProgress, dayScore, dayState, type Index, isDone, misses, missesOn, participates, streaks, timeline, weekState } from '@/lib/metrics';
 import { send, toast } from '@/lib/store';
 import { store } from '@/lib/storage';
 import type { Challenge, Day, DayComment, Habit } from '@/lib/types';
@@ -14,7 +14,7 @@ import { Guide } from './Guide';
 import { HabitForm } from './HabitForm';
 import { CommentCount } from './Comments';
 import { HabitSheet } from './HabitSheet';
-import { ReasonGate, ReasonSheet } from './Reasons';
+import { PartnerReasons, ReasonGate, ReasonSheet, ReasonsSheet, Why } from './Reasons';
 import { useData } from './hooks';
 import { HabitIcon } from './icons';
 import { Button, cx, IconButton, Page, Scale } from './ui';
@@ -69,7 +69,7 @@ function WeekStrip({ ix, habits, day, onPick, me, partner }: { ix: Index; habits
 }
 
 function HabitRow({ h, day, onOpen }: { h: Habit; day: Day; onOpen: () => void }) {
-  const { ix, snap, me, partner } = useData();
+  const { ix, me, partner } = useData();
   const mine = participates(h, me.id);
   const who = mine ? me.id : h.owner_id;
   const log = ix.log(h.id, who, day), done = isDone(log), value = log?.value ?? 0, target = log?.target ?? h.target;
@@ -85,12 +85,6 @@ function HabitRow({ h, day, onOpen }: { h: Habit; day: Day; onOpen: () => void }
   const weekText = week && (week.need === 0 ? 'týden je omluvený' : `${week.done} z ${week.need} tento týden`);
   const runText = run > 1 ? `${run} ${h.weekly_target ? plural(run, 'týden', 'týdny', 'týdnů') : plural(run, 'den', 'dny', 'dní')} v sérii` : '';
 
-  // Kdo nesplnil a napsal proč, má důvod přímo v řádku.
-  const why = [who, ...(h.mode === 'together' && partner ? [partner.id] : [])].flatMap((u) => {
-    const c = isDone(ix.log(h.id, u, day)) ? undefined : reasonFor(snap, u, { habit_id: h.id }, day);
-    return c ? [{ u, text: c.body }] : [];
-  });
-
   const tap = () => {
     buzz();
     const next = h.kind === 'count' ? value + 1 : done ? 0 : target;
@@ -104,7 +98,6 @@ function HabitRow({ h, day, onOpen }: { h: Habit; day: Day; onOpen: () => void }
           <span className="min-w-0">
             <span className="block font-semibold [overflow-wrap:anywhere]">{h.title}</span>
             <span className="block text-sm text-muted">{[status, weekText, runText].filter(Boolean).join(' · ')} <CommentCount goal={{ habit_id: h.id }} day={day} /></span>
-            {why.map((x) => <span key={x.u} className="line-clamp-2 block text-sm"><b className={x.u === me.id ? 'text-me' : 'text-partner'}>{x.u === me.id ? 'Tvůj důvod' : partner?.display_name}:</b> {x.text}</span>)}
           </span>
         </button>
         {theirState && partner && (
@@ -121,6 +114,7 @@ function HabitRow({ h, day, onOpen }: { h: Habit; day: Day; onOpen: () => void }
           </button>
         ) : <span className={cx('shrink-0 text-sm font-semibold', done ? 'text-ink' : 'text-muted')}>{done ? 'Splněno' : 'Zatím ne'}</span>}
       </div>
+      <Why goal={{ habit_id: h.id }} day={day} done={(u) => isDone(ix.log(h.id, u, day))} />
     </li>
   );
 }
@@ -144,7 +138,7 @@ export function Today({ openSettings }: { openSettings: () => void }) {
   const day = picked && picked >= addDays(today, -6) && picked < today ? picked : today;
   const [open, setOpen] = useState<{ h: Habit; day: Day } | null>(null);
   const [challenge, setChallenge] = useState<{ c: Challenge; day: Day } | null>(null);
-  const [sheet, setSheet] = useState<'freeze' | 'new' | 'reason' | null>(null);
+  const [sheet, setSheet] = useState<'freeze' | 'new' | 'reason' | 'reasons' | null>(null);
   const [freezeDay, setFreezeDay] = useState<Day | null>(null);
   const [guide, setGuide] = useState(() => !store.get('habb:guide'));
   const energy = snap.day_checkins.find((c) => c.user_id === me.id && c.day === day)?.energy ?? null;
@@ -155,9 +149,9 @@ export function Today({ openSettings }: { openSettings: () => void }) {
     ['Soukromé', habits.filter((h) => h.mode === 'private')],
     [`${partner?.display_name ?? 'Parťák'} si plní`, habits.filter((h) => h.mode === 'solo' && h.owner_id !== me.id)],
   ];
-  // Nepřečtené komentáře parťáka: nejnovější za každý cíl a den, nejvýš tři. Stejný důvod u víc cílů je jeden.
-  const groupKey = (n: DayComment) => (n.until ? `${n.day}|${n.until}|${n.body}` : `${n.habit_id}|${n.challenge_id}|${n.day}`);
-  const fresh = unseenComments(snap.day_comments).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  // Nepřečtené komentáře parťáka: nejnovější za každý cíl a den, nejvýš tři. Důvody mají vlastní přehled.
+  const groupKey = (n: DayComment) => `${n.habit_id}|${n.challenge_id}|${n.day}`;
+  const fresh = unseenComments(snap.day_comments).filter((c) => !c.until).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const news = fresh.filter((n, i) => fresh.findIndex((x) => groupKey(x) === groupKey(n)) === i)
     .map((n) => ({ n, all: fresh.filter((x) => groupKey(x) === groupKey(n)), h: habits.find((x) => x.id === n.habit_id), c: snap.challenges.find((x) => x.id === n.challenge_id) }))
     .filter((x) => x.h || x.c).slice(0, 3);
@@ -180,13 +174,15 @@ export function Today({ openSettings }: { openSettings: () => void }) {
       )}
       {!missing.length && news.map(({ n, all, h, c }) => (
         <button key={n.id} type="button" onClick={() => { markCommentsSeen(all.map((x) => x.id)); if (h) setOpen({ h, day: n.day }); else setChallenge({ c: c!, day: n.day }); }} className="mb-3 flex min-h-12 w-full items-center gap-3 rounded-2xl bg-partner-soft px-4 py-2 text-left text-[15px]">
-          <MessageCircle size={20} className="shrink-0 text-partner" /><span className="min-w-0 flex-1"><b className="block truncate">{partner?.display_name}: {all.length > 1 ? `důvod (${all.length} ${plural(all.length, 'cíl', 'cíle', 'cílů')})` : (h ?? c)!.title}{n.day !== today && `, ${n.day === addDays(today, -1) ? 'včera' : fmtShort(n.day)}`}</b><span className="block truncate text-sm">{n.body}</span></span><ChevronRight size={20} className="shrink-0" /></button>))}
+          <MessageCircle size={20} className="shrink-0 text-partner" /><span className="min-w-0 flex-1"><b className="block truncate">{partner?.display_name}: {(h ?? c)!.title}{n.day !== today && `, ${n.day === addDays(today, -1) ? 'včera' : fmtShort(n.day)}`}</b><span className="block truncate text-sm">{n.body}</span></span><ChevronRight size={20} className="shrink-0" /></button>))}
       {missing.length > 0 ? <ReasonGate misses={missing} onFreeze={(d) => setFreezeDay(d)} /> : <>
       {day !== today && <Button tone="soft" className="mb-4 w-full" onClick={() => setDay(null)}>Zpět na dnešek</Button>}
       {freezes.map((f) => (
         <p key={f.id} className="mb-3 flex items-center gap-3 rounded-2xl bg-ice-soft px-4 py-3 text-[15px]"><Snowflake size={20} className="shrink-0 text-ice" />
           <span><b>{f.user_id === me.id ? 'Máš freeze' : `${partner?.display_name} má freeze`}</b> ({REASONS[f.reason].toLowerCase()}, {freezeSpan(f, fmtShort)}){f.habit_id && ` pro ${habits.find((h) => h.id === f.habit_id)?.title ?? 'jeden návyk'}`}</span></p>
       ))}
+      <PartnerReasons day={day} onOpen={() => setSheet('reasons')} />
+
       {habits.length === 0 && (
         <div className="rounded-2xl bg-surface p-6 text-center"><p className="font-semibold">Zatím tu nejsou žádné návyky</p>
           <p className="mt-1 text-muted">Začněte jedním, který zvládnete i ve špatný den.</p><Button className="mt-4" onClick={() => setSheet('new')}><Plus size={20} />Přidat návyk</Button></div>
@@ -201,6 +197,7 @@ export function Today({ openSettings }: { openSettings: () => void }) {
           <div className="grid gap-3">{challenges.map((c) => <ChallengeCard key={c.id} c={c} day={day} onOpen={() => setChallenge({ c, day })} />)}</div></section>
       )}
       <div className="mb-6 grid gap-2">
+        <Button tone="soft" className="w-full" onClick={() => setSheet('reasons')}><MessageCircle size={19} className="text-partner" />Všechny důvody</Button>
         {day === today && left.length > 0 && <Button tone="soft" className="w-full" onClick={() => setSheet('reason')}><PenLine size={19} className="text-me" />Dnes něco nesplním</Button>}
         <PingButton />
         <Button tone="soft" className="w-full" onClick={() => setSheet('freeze')}><Snowflake size={20} className="text-ice" />Omluvit dny (Freeze)</Button>
@@ -211,6 +208,7 @@ export function Today({ openSettings }: { openSettings: () => void }) {
       {open && <HabitSheet h={open.h} day={open.day} onClose={() => setOpen(null)} />}
       {challenge && <ChallengeSheet c={challenge.c} day={challenge.day} onClose={() => setChallenge(null)} />}
       {(sheet === 'freeze' || freezeDay) && <FreezeSheet day={freezeDay ?? day} onClose={() => { setSheet(null); setFreezeDay(null); }} />}
+      {sheet === 'reasons' && <ReasonsSheet onClose={() => setSheet(null)} onPick={(x, d) => { setSheet(null); if (x.habit) setOpen({ h: x.habit, day: d }); else if (x.challenge) setChallenge({ c: x.challenge, day: d }); }} />}
       {sheet === 'reason' && <ReasonSheet day={today} items={left} onFreeze={() => setSheet('freeze')} onClose={() => setSheet(null)} />}
       {guide && <Guide onClose={() => { store.set('habb:guide', 1); setGuide(false); }} />}
       {sheet === 'new' && <HabitForm onClose={() => setSheet(null)} />}
