@@ -17,7 +17,7 @@ type Tab = (typeof TABS)[number][0];
 const fromUrl = (search: string): Tab => { const t = new URLSearchParams(search).get('tab'); return TABS.find((x) => x[0] === t)?.[0] ?? 'dnes'; };
 
 export function App() {
-  const { phase, snap, queued, online, toast } = useApp();
+  const { phase, snap, queued, online, toast, quote } = useApp();
   const [tab, setTab] = useState<Tab>('dnes');
   const [settings, setSettings] = useState(false);
   useEffect(() => {
@@ -40,6 +40,8 @@ export function App() {
     setTab(t as Tab);
     if (!process.env.NEXT_PUBLIC_STATIC_PREVIEW) history.pushState(null, '', t === 'dnes' ? '/' : `/?tab=${t}`);
   };
+
+  useEffect(() => { if (quote) go('chat'); }, [quote]); // eslint-disable-line
 
   if (phase === 'auth') return <><Auth /><Toast toast={toast} /></>;
   if (phase === 'recovery') return <><NewPassword /><Toast toast={toast} /></>;

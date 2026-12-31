@@ -1,12 +1,12 @@
 'use client';
 import { MessageCircle, SendHorizontal, Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
-import { addComment, deleteComment, markCommentsSeen } from '@/lib/actions';
+import { addComment, deleteComment, markCommentsSeen, replyInChat } from '@/lib/actions';
 import { fmtShort } from '@/lib/dates';
 import { covers, type Goal, isAbout } from '@/lib/metrics';
 import type { Day, DayComment } from '@/lib/types';
 import { useData } from './hooks';
-import { ConfirmButton, cx } from './ui';
+import { ConfirmButton, cx, ReplyButton } from './ui';
 
 export const commentsOf = (all: DayComment[], g: Goal) =>
   all.filter((c) => isAbout(c, g)).sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -18,12 +18,14 @@ export function CommentCount({ goal, day }: { goal: Goal; day: Day }) {
 }
 
 function Comment({ c, dated }: { c: DayComment; dated?: boolean }) {
-  const { me, partner } = useData();
+  const { snap, me, partner } = useData();
+  const goal = snap.habits.find((h) => h.id === c.habit_id) ?? snap.challenges.find((x) => x.id === c.challenge_id);
   const mine = c.user_id === me.id;
   return (
     <li className="flex items-start gap-2 border-b border-line py-2 last:border-0">
       <i className={cx('mt-2 size-2.5 shrink-0 rounded-full', mine ? 'bg-me' : 'bg-partner')} />
-      <p className="min-w-0 flex-1 text-[15px] [overflow-wrap:anywhere] whitespace-pre-wrap"><b>{mine ? me.display_name : partner?.display_name}</b>{c.until && <span className="text-sm text-muted"> · důvod{c.until > c.day && ` ${fmtShort(c.day)} – ${fmtShort(c.until)}`}</span>}{dated && !(c.until && c.until > c.day) && <span className="text-sm text-muted"> · {fmtShort(c.day)}</span>}<br />{c.body}</p>
+      <div className="min-w-0 flex-1"><p className="text-[15px] [overflow-wrap:anywhere] whitespace-pre-wrap"><b>{mine ? me.display_name : partner?.display_name}</b>{c.until && <span className="text-sm text-muted"> · důvod{c.until > c.day && ` ${fmtShort(c.day)} – ${fmtShort(c.until)}`}</span>}{dated && !(c.until && c.until > c.day) && <span className="text-sm text-muted"> · {fmtShort(c.day)}</span>}<br />{c.body}</p>
+        {!mine && goal && <ReplyButton onClick={() => replyInChat({ id: c.id, icon: goal.icon, about: goal.title, from: c.day, until: c.until ?? c.day, text: c.body })} />}</div>
       {mine && <ConfirmButton className="min-h-11 px-2 text-sm" label={<Trash2 size={17} aria-label="Smazat komentář" />} confirm="Smazat?" onConfirm={() => deleteComment(c)} />}
     </li>);
 }

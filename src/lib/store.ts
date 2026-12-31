@@ -4,7 +4,7 @@ import { demoBackend } from './demo-backend';
 import { errorText } from './errors';
 import { store as disk } from './storage';
 import { supabaseBackend } from './supabase-backend';
-import type { Media, Message, Snapshot } from './types';
+import type { Card, Media, Message, Snapshot } from './types';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 export const backend: Backend = url && key ? supabaseBackend(url, key, process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null) : demoBackend();
@@ -14,17 +14,20 @@ export interface State {
   phase: 'loading' | 'auth' | 'recovery' | 'ready' | 'error';
   snap: Snapshot | null;     // server + ještě neodeslané změny
   chat: Chat;
+  quote: Card | null;        // poznámka druhého, na kterou se právě odpovídá v chatu
   queued: number;
   online: boolean;
   toast: { text: string; bad: boolean; id: number } | null;
 }
 const emptyChat: Chat = { messages: [], hasOlder: true, hasNewer: false, ready: false };
-let state: State = { phase: 'loading', snap: null, chat: emptyChat, queued: 0, online: true, toast: null };
+let state: State = { phase: 'loading', snap: null, chat: emptyChat, quote: null, queued: 0, online: true, toast: null };
 const subs = new Set<() => void>();
 const set = (p: Partial<State>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
 const listen = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const useApp = () => useSyncExternalStore(listen, () => state, () => state);
 export const getState = () => state;
+
+export const setQuote = (quote: Card | null) => set({ quote });
 
 let toastTimer: ReturnType<typeof setTimeout>;
 export function toast(text: string, bad = false) {
@@ -147,7 +150,7 @@ export function start(): () => void {
     user = userId;
     server = null; queue = [];
     unsubscribe?.(); unsubscribe = null; subscribedPair = null;
-    if (!userId) { set({ phase: 'auth', snap: null, chat: emptyChat, queued: 0 }); return; }
+    if (!userId) { set({ phase: 'auth', snap: null, chat: emptyChat, quote: null, queued: 0 }); return; }
     if (!backend.demo) {
       queue = disk.get<Op[]>(`habb:queue:${userId}`) ?? [];
       const c = disk.get<{ server: Snapshot; messages: Message[] }>(`habb:cache:${userId}`);

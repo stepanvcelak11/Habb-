@@ -7,9 +7,9 @@ import { errorText } from '@/lib/errors';
 import { num, plural } from '@/lib/format';
 import { MAX_FILES, uploadMedia } from '@/lib/media';
 import { challengeProgress, isDone } from '@/lib/metrics';
-import { backend, jumpTo, loadNewer, loadOlder, markRead, openLatest, pendingMessages, react, removeMessage, send, toast, useApp } from '@/lib/store';
+import { backend, jumpTo, loadNewer, loadOlder, markRead, openLatest, pendingMessages, react, removeMessage, send, setQuote, toast, useApp } from '@/lib/store';
 import type { SearchHit } from '@/lib/backend';
-import type { Media, Message } from '@/lib/types';
+import type { Card, Media, Message } from '@/lib/types';
 import { useData, useMediaUrl } from './hooks';
 import { HabitIcon } from './icons';
 import { ConfirmButton, cx, IconButton, Sheet } from './ui';
@@ -66,8 +66,13 @@ function Lightbox({ media, start, onClose }: { media: Media[]; start: number; on
   );
 }
 
+/** Citovaná poznámka z návyku nebo výzvy nad odpovědí. */
+const Quote = ({ card, author }: { card: Card; author?: string }) => (
+  <div className="my-1 border-l-3 border-partner py-0.5 pl-3 text-left"><p className="flex items-center gap-1.5 text-sm font-semibold"><HabitIcon name={card.icon} size={16} className="shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{author}: {card.title}</span></p>
+    <p className="text-[15px] [overflow-wrap:anywhere] whitespace-pre-wrap text-muted">{card.detail}</p></div>);
+
 function Bubble({ m, tail, seen, selected, onSelect, onMedia, flash }: { m: Message; tail: boolean; seen: boolean; selected: boolean; onSelect: () => void; onMedia: (i: number) => void; flash: boolean }) {
-  const { me } = useData();
+  const { me, partner } = useData();
   const mine = m.sender_id === me.id;
   const grouped = [...new Set(m.reactions.map((r) => r.emoji))].map((e) => ({ e, list: m.reactions.filter((r) => r.emoji === e) }));
   return (
@@ -76,7 +81,8 @@ function Bubble({ m, tail, seen, selected, onSelect, onMedia, flash }: { m: Mess
         className={cx('max-w-[82%] rounded-2xl text-left transition-shadow sm:max-w-md', m.media.length ? 'w-72 p-1.5' : 'px-3.5 py-2', mine ? 'bg-me-soft' : 'bg-surface', tail && (mine ? 'rounded-br-md' : 'rounded-bl-md'), flash && 'ring-3 ring-ice', m.pending && 'opacity-60')}>
         {m.kind === 'ping' && <span className="mb-0.5 flex items-center gap-1.5 text-sm font-semibold text-muted"><BellRing size={16} className="text-partner" />Záchranný ping</span>}
         {m.media.length > 0 && <div className={cx('grid gap-1', m.media.length > 1 && 'grid-cols-2')}>{m.media.map((x, i) => <Thumb key={x.path} m={x} single={m.media.length === 1} onOpen={() => onMedia(i)} />)}</div>}
-        {m.card && <div className="flex items-center gap-3 py-1"><span className={cx('grid size-11 shrink-0 place-items-center rounded-xl', m.card.type === 'freeze' ? 'hatch text-ink' : mine ? 'bg-me text-white dark:text-[#06130d]' : 'bg-partner text-[#1d0c03]')}><HabitIcon name={m.card.icon} /></span>
+        {m.card?.type === 'note' && <Quote card={m.card} author={mine ? partner?.display_name : me.display_name} />}
+        {m.card && m.card.type !== 'note' && <div className="flex items-center gap-3 py-1"><span className={cx('grid size-11 shrink-0 place-items-center rounded-xl', m.card.type === 'freeze' ? 'hatch text-ink' : mine ? 'bg-me text-white dark:text-[#06130d]' : 'bg-partner text-[#1d0c03]')}><HabitIcon name={m.card.icon} /></span>
           <span className="min-w-0"><b className="block [overflow-wrap:anywhere]">{m.card.title}</b><span className="text-sm text-muted">{m.card.detail}</span></span></div>}
         {m.body && <p className={cx('whitespace-pre-wrap [overflow-wrap:anywhere]', m.media.length > 0 && 'px-2 pt-1.5 pb-0.5', m.kind === 'ping' && 'font-semibold')}><Linkified text={m.body} /></p>}
       </div>
@@ -136,8 +142,8 @@ function ShareSheet({ onClose }: { onClose: () => void }) {
 
 interface Draft { id: string; file: File; url: string }
 function Composer() {
-  const { online } = useApp();
-  const { me } = useData();
+  const { online, quote } = useApp();
+  const { me, partner } = useData();
   const key = `habb:draft:${me.id}`;
   const [text, setText] = useState(() => { try { return sessionStorage.getItem(key) ?? ''; } catch { return ''; } });
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -148,6 +154,8 @@ function Composer() {
   const live = useRef(drafts); live.current = drafts;
   useEffect(() => () => live.current.forEach((d) => URL.revokeObjectURL(d.url)), []);
   useLayoutEffect(() => { const a = area.current!; a.style.height = 'auto'; a.style.height = `${Math.min(a.scrollHeight, 140)}px`; try { sessionStorage.setItem(key, text); } catch { /* nevadí */ } }, [text, key]);
+  useEffect(() => { if (quote) area.current?.focus(); }, [quote]);
+  const post = (o: { body: string; media?: Media[] }) => { send(quote ? { ...o, kind: 'card', card: quote } : o); setQuote(null); };
   const add = (files: Iterable<File>) => {
     const list = [...files].slice(0, MAX_FILES - drafts.length);
     setDrafts([...drafts, ...list.map((file) => ({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) }))]);
@@ -156,7 +164,7 @@ function Composer() {
   const submit = async () => {
     const body = text.trim();
     if (progress || (!body && !drafts.length)) return;
-    if (!drafts.length) { send({ body }); setText(''); area.current?.focus(); return; }
+    if (!drafts.length) { post({ body }); setText(''); area.current?.focus(); return; }
     try {
       const media: Media[] = [];
       for (const [i, d] of drafts.entries()) {
@@ -167,7 +175,7 @@ function Composer() {
         uploaded.current.set(d.id, m);
         media.push(m);
       }
-      send({ body, media });
+      post({ body, media });
       drafts.forEach((d) => URL.revokeObjectURL(d.url));
       uploaded.current.clear(); setDrafts([]); setText('');
     } catch (e) { toast(e instanceof Error && /[ěščřžýáíé]/i.test(e.message) ? e.message : online ? errorText(e) : 'Fotky a videa jdou poslat jen s připojením.', true); }
@@ -176,6 +184,8 @@ function Composer() {
   return (
     <div className="border-t border-line bg-bg" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}>
       <div className="mx-auto max-w-3xl px-2 py-2">
+        {quote && <div className="mb-2 flex items-start gap-1 rounded-xl bg-surface pl-3"><div className="max-h-28 min-w-0 flex-1 overflow-y-auto py-1.5"><Quote card={quote} author={partner?.display_name} /></div>
+          <IconButton aria-label="Zrušit odpověď" onClick={() => setQuote(null)} className="text-muted"><X size={19} /></IconButton></div>}
         {drafts.length > 0 && <div className="no-bar flex gap-2 overflow-x-auto px-2 pb-2">{drafts.map((d) => (
           <div key={d.id} className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-line">
             {d.file.type.startsWith('video/') ? <video src={d.url} muted playsInline preload="metadata" className="size-full object-cover" /> : <img src={d.url} alt="" className="size-full object-cover" />}
@@ -185,7 +195,7 @@ function Composer() {
           <input ref={picker} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { add(e.target.files ?? []); e.target.value = ''; }} />
           <IconButton aria-label="Přidat fotku nebo video" disabled={!!progress} onClick={() => picker.current?.click()} className="text-muted"><ImagePlus size={23} /></IconButton>
           <IconButton aria-label="Sdílet návyk nebo výzvu" onClick={() => setSharing(true)} className="text-muted"><Share2 size={21} /></IconButton>
-          <textarea ref={area} rows={1} aria-label="Zpráva" placeholder="Napiš zprávu" maxLength={4000} value={text} onChange={(e) => setText(e.target.value)}
+          <textarea ref={area} rows={1} aria-label="Zpráva" placeholder={quote ? 'Napiš odpověď' : 'Napiš zprávu'} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)}
             onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files); } }}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); void submit(); } }}
             className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl bg-surface px-3.5 py-2.5 leading-6 placeholder:text-muted" />

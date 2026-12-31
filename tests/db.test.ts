@@ -165,6 +165,12 @@ describe('chat', () => {
     await b.c.from('messages').delete().eq('id', id);
     expect(ok(await a.c.from('messages').select())).toHaveLength(1);
   });
+  test('odpověď s citací poznámky, i nejdelší s emoji se vejde', async () => {
+    const id = crypto.randomUUID(), card = { type: 'note', ref: id, icon: 'book', title: '🔥'.repeat(100) + ' · 29. 12.', detail: '🔥'.repeat(200) };
+    ok(await b.c.rpc('send_message', { p_id: id, p_body: 'Příště spolu', p_kind: 'card', p_card: card }));
+    expect((ok(await a.c.from('messages').select('body, card').eq('id', id).single()) as { card: object }).card).toEqual(card);
+    ok(await b.c.from('messages').delete().eq('id', id));
+  });
   test('push odběry vidí jen parťák přes RPC', async () => {
     const endpoint = `https://push.example.com/${run}`;
     ok(await b.c.rpc('save_push_subscription', { p_endpoint: endpoint, p_p256dh: 'k', p_auth: 'a' }));

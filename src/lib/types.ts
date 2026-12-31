@@ -29,7 +29,8 @@ export interface DayComment { id: string; user_id: string; habit_id: string | nu
 export interface ChallengeLog { challenge_id: string; user_id: string; day: Day; value: number }
 
 /** Karta v chatu nese otisk textu, takže zůstane čitelná i po přejmenování nebo archivaci. */
-export interface Card { type: 'habit' | 'challenge' | 'freeze'; ref: string; icon: string; title: string; detail: string }
+/** note = citace poznámky druhého, na kterou zpráva odpovídá. */
+export interface Card { type: 'habit' | 'challenge' | 'freeze' | 'note'; ref: string; icon: string; title: string; detail: string }
 export interface Media {
   kind: 'image' | 'video'; path: string; thumb_path: string | null; mime: string;
   width: number; height: number; duration: number | null; size: number;

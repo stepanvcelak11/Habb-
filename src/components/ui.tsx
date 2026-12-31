@@ -1,5 +1,5 @@
 'use client';
-import { X } from 'lucide-react';
+import { Reply, X } from 'lucide-react';
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
 import { addDays, fmtShort } from '@/lib/dates';
 import { parseNum } from '@/lib/format';
@@ -32,6 +32,9 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
     </dialog>
   );
 }
+
+export const ReplyButton = ({ onClick, className }: { onClick: () => void; className?: string }) =>
+  <button type="button" onClick={onClick} className={cx('flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-partner', className)}><Reply size={18} />Odpovědět v chatu</button>;
 
 /** Dvoukrokové tlačítko místo confirm(): první klik se zeptá, druhý provede. */
 export function ConfirmButton({ label, confirm, onConfirm, className }: { label: ReactNode; confirm: string; onConfirm: () => void; className?: string }) {

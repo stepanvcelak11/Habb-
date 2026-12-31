@@ -1,13 +1,13 @@
 'use client';
 import { Check, ChevronRight, MessageCircle, Snowflake } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { addReason, buzz, logChallenge, logHabit, markCommentsSeen, REASONS, unseenComments } from '@/lib/actions';
+import { addReason, buzz, logChallenge, logHabit, markCommentsSeen, REASONS, replyInChat, unseenComments } from '@/lib/actions';
 import { addDays, fmtLong, fmtShort } from '@/lib/dates';
 import { type Goal, type Miss, missGoal, reasonFor, reasonGroups, type ReasonGroup } from '@/lib/metrics';
 import type { Challenge, Day, Habit } from '@/lib/types';
 import { useData } from './hooks';
 import { HabitIcon } from './icons';
-import { Button, cx, Segmented, Sheet } from './ui';
+import { Button, cx, ReplyButton, Segmented, Sheet } from './ui';
 
 const QUICK = ['Akce', 'Nebyl čas', 'Nemoc', 'Zapomenuto', 'Nechtělo se mi'];
 const SPAN: [number, string][] = [[0, 'Jen ten den'], [1, '+ 1 den'], [2, '+ 2 dny'], [3, '+ 3 dny'], [7, '+ týden']];
@@ -74,9 +74,11 @@ export function ReasonSheet({ day, items, onFreeze, onClose }: { day: Day; items
 export function Why({ goal, day, done }: { goal: Goal; day: Day; done: (user: string) => boolean }) {
   const { snap, me, partner } = useData();
   const list = [partner, me].flatMap((u) => { const c = u && !done(u.id) && reasonFor(snap, u.id, goal, day); return c ? [{ u: u!, c }] : []; });
+  const g = 'habit_id' in goal ? snap.habits.find((h) => h.id === goal.habit_id) : snap.challenges.find((x) => x.id === goal.challenge_id);
   return <>{list.map(({ u, c }) => (
-    <p key={u.id} className={cx('mb-2 rounded-xl px-3.5 py-2.5 text-[15px] [overflow-wrap:anywhere]', u === me ? 'bg-surface' : 'bg-partner-soft')}>
-      <b>{u === me ? 'Tvůj důvod' : `${u.display_name}, důvod`}:</b> {c.body}{c.until! > day && <span className="text-sm text-muted"> (platí do {fmtShort(c.until!)})</span>}</p>))}</>;
+    <div key={u.id} className={cx('mb-2 rounded-xl px-3.5 py-2.5 text-[15px] [overflow-wrap:anywhere]', u === me ? 'bg-surface' : 'bg-partner-soft')}>
+      <b>{u === me ? 'Tvůj důvod' : `${u.display_name}, důvod`}:</b> {c.body}{c.until! > day && <span className="text-sm text-muted"> (platí do {fmtShort(c.until!)})</span>}
+      {u !== me && g && <ReplyButton className="-mb-2" onClick={() => replyInChat({ id: c.id, icon: g.icon, about: g.title, from: c.day, until: c.until!, text: c.body })} />}</div>))}</>;
 }
 
 function useReasons() {
@@ -129,6 +131,7 @@ export function ReasonsSheet({ onPick, onClose }: { onPick: (x: { habit?: Habit;
           <div className="mt-2 flex flex-wrap gap-2">{g.goals.length ? g.goals.map((x) => { const t = x.habit ?? x.challenge; return t && (
             <button key={t.id} type="button" onClick={() => onPick(x, g.until < today ? g.until : today)} className="flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-surface px-3 text-left text-[15px]"><HabitIcon name={t.icon} size={18} className="shrink-0 text-muted" /><span className="min-w-0 truncate">{t.title}</span></button>); })
             : <span className="text-[15px] text-muted">Všechny cíle</span>}</div>
+          {who === 'partner' && <ReplyButton className="mt-1" onClick={() => replyInChat({ id: g.ids[0], icon: (g.goals[0]?.habit ?? g.goals[0]?.challenge)?.icon ?? 'snowflake', about: titles(g), from: g.from, until: g.until, text: g.body })} />}
         </li>))}</ul>
     </Sheet>);
 }

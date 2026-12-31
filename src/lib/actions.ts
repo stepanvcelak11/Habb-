@@ -1,7 +1,7 @@
-import { addDays, today } from './dates';
+import { addDays, fmtShort, today } from './dates';
 import { days, num } from './format';
 import type { ChallengeProgress, Goal } from './metrics';
-import { dispatch, getState, send } from './store';
+import { dispatch, getState, send, setQuote } from './store';
 import { store as disk } from './storage';
 import type { Card, Challenge, Day, DayComment, Freeze, FreezeReason, Habit } from './types';
 
@@ -85,6 +85,11 @@ export const share = (card: Card, body = '') => send({ kind: 'card', card, body 
 export function addComment(goal: Goal, day: Day, text: string, until: Day | null = null) {
   const row = { id: uuid(), habit_id: null, challenge_id: null, ...goal, day, body: text.trim(), until };
   dispatch({ t: 'insert', table: 'day_comments', row, local: { ...row, user_id: me(), created_at: new Date().toISOString() } });
+}
+/** Otevře chat s citací poznámky. Text se krátí, karta zprávy má v databázi omezenou velikost. */
+export function replyInChat(note: { id: string; icon: string; about: string; from: Day; until: Day; text: string }) {
+  const cut = (s: string, n: number) => { const c = [...s]; return c.length > n ? `${c.slice(0, n - 1).join('')}…` : s; };
+  setQuote({ type: 'note', ref: note.id, icon: note.icon, title: `${cut(note.about, 100)} · ${freezeSpan({ start_day: note.from, end_day: note.until }, fmtShort)}`, detail: cut(note.text, 200) });
 }
 /** Důvod nesplnění platí od `day` do `until` včetně. */
 export const addReason = (goal: Goal, day: Day, until: Day, text: string) => addComment(goal, day, text, until);
